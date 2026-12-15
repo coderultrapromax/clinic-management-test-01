@@ -47,7 +47,7 @@
 
       <section class="main-area">
         <header class="topbar">
-          <div><p class="eyebrow">MONDAY, 15 DECEMBER 2026</p><h1>Reception overview</h1></div>
+          <div><p class="eyebrow" id="currentDateLabel">—</p><h1>Reception overview</h1></div>
           <button class="primary-button" id="topNewAppointment" type="button">＋ New appointment</button>
         </header>
 
@@ -66,8 +66,8 @@
             <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><button class="text-button" id="panelNewAppointment" type="button">＋ Add appointment</button></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Reason for visit</th><th>Payment</th><th></th></tr></thead>
-                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="6">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
+                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th></th></tr></thead>
+                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="8">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
               </table>
             </div>
           </section>
@@ -94,6 +94,7 @@
                 <h3>Appointment details</h3>
                 <div class="form-grid">
                   <div class="field"><label for="appointmentDate">Appointment date <b>*</b></label><input id="appointmentDate" name="appointmentDate" type="date" required /></div>
+                  <div class="field"><label for="registrationTime">Registration time (device local)</label><input id="registrationTime" type="text" readonly aria-readonly="true" value="--:--" /><small>Automatically captured when the appointment is created (24-hour format).</small></div>
                   <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option></select></div>
                   <div class="field span-2"><label for="reason">Reason for visit <b>*</b></label><textarea id="reason" name="reason" rows="3" placeholder="Record the reason as described by the patient. Do not enter a diagnosis here." required></textarea><small>Patient-stated complaint only. The doctor will enter the clinical diagnosis.</small></div>
                 </div>
