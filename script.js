@@ -1,6 +1,8 @@
 // ClinicDesk prototype: browser-only demo. Do not enter real patient data.
 const DEMO_USERNAME = "admin";
 const DEMO_PASSWORD = "pass";
+const SUPERADMIN_USERNAME = "superadmin";
+const SUPERADMIN_PASSWORD = "superpass";
 
 const $ = (id) => document.getElementById(id);
 const loginForm = $("loginForm");
@@ -24,19 +26,29 @@ let doctors = [
 
 loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if ($("username").value.trim() === DEMO_USERNAME && $("password").value === DEMO_PASSWORD) {
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  if (username === SUPERADMIN_USERNAME && password === SUPERADMIN_PASSWORD) {
+    sessionStorage.setItem("clinicdeskDemoRole", "superadmin");
+    window.location.href = "super-admin.html";
+    return;
+  }
+  if (username === DEMO_USERNAME && password === DEMO_PASSWORD) {
+    sessionStorage.setItem("clinicdeskDemoRole", "receptionist");
     formMessage.textContent = "";
     loginView.hidden = true;
     workspaceView.hidden = false;
     document.body.classList.add("authenticated");
     renderDoctors();
-    setLocalAppointmentDate();
+    updateCurrentDateLabel();
+    setLocalAppointmentDate(true);
   } else {
     formMessage.textContent = "Incorrect username or password. Please try again.";
   }
 });
 
 $("logoutButton").addEventListener("click", () => {
+  sessionStorage.removeItem("clinicdeskDemoRole");
   workspaceView.hidden = true;
   loginView.hidden = false;
   document.body.classList.remove("authenticated");
@@ -50,14 +62,24 @@ function localDateInputValue(date = new Date()) {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
-function setLocalAppointmentDate() {
-  if (!$("appointmentDate").value) $("appointmentDate").value = localDateInputValue();
+function setLocalAppointmentDate(force = false) {
+  if (force || !$("appointmentDate").value) $("appointmentDate").value = localDateInputValue();
+  updateRegistrationClock();
+}
+function formatLongLocalDate(date = new Date()) {
+  return new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(date).toUpperCase();
+}
+function updateCurrentDateLabel() {
+  $("currentDateLabel").textContent = formatLongLocalDate();
+}
+function updateRegistrationClock() {
+  $("registrationTime").value = formatTime(new Date());
 }
 function showAppointmentForm() {
   appointmentSection.hidden = true;
   confirmationSection.hidden = true;
   newAppointmentSection.hidden = false;
-  setLocalAppointmentDate();
+  setLocalAppointmentDate(true);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function showOverview() {
@@ -81,9 +103,8 @@ function showToast(message) {
 function money(value) {
   return "₹" + (Number(value || 0)).toLocaleString("en-IN");
 }
-function makeAppointmentId() {
-  const date = new Date();
-  const stamp = `${date.getFullYear()}${String(date.getMonth()+1).padStart(2,"0")}${String(date.getDate()).padStart(2,"0")}`;
+function makeAppointmentId(createdAt = new Date()) {
+  const stamp = `${createdAt.getFullYear()}${String(createdAt.getMonth()+1).padStart(2,"0")}${String(createdAt.getDate()).padStart(2,"0")}`;
   return `CD-${stamp}-${String(appointmentSequence++).padStart(3,"0")}`;
 }
 function formData() {
@@ -91,9 +112,9 @@ function formData() {
   data.doctorId = data.doctor;
   const assignedDoctor = doctors.find(d => d.id === data.doctorId);
   data.doctor = assignedDoctor ? `${assignedDoctor.name} — ${assignedDoctor.speciality}` : data.doctor;
-  data.id = makeAppointmentId();
-  data.createdAt = new Date().toISOString();
-  data.registeredLocalTime = new Date();
+  const createdAt = new Date();
+  data.id = makeAppointmentId(createdAt);
+  data.createdAt = createdAt.toISOString();
   return data;
 }
 
@@ -106,7 +127,8 @@ appointmentForm.addEventListener("submit", (event) => {
   $("createdAppointmentId").textContent = currentAppointment.id;
   $("createdPatientName").textContent = currentAppointment.patientName;
   $("createdDoctor").textContent = currentAppointment.doctor;
-  $("createdDate").textContent = new Date(currentAppointment.appointmentDate + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"});
+  $("createdDate").textContent = formatDate(currentAppointment.appointmentDate);
+  $("createdTime").textContent = formatTime(currentAppointment.createdAt);
   newAppointmentSection.hidden = true;
   appointmentSection.hidden = true;
   confirmationSection.hidden = false;
@@ -124,12 +146,16 @@ function renderAppointments() {
       <td><strong>${escapeHtml(a.id)}</strong></td>
       <td>${escapeHtml(a.patientName)}<br><small>${escapeHtml(a.phone)}</small></td>
       <td>${escapeHtml(a.doctor)}</td>
+      <td>${escapeHtml(formatDate(a.appointmentDate))}</td>
+      <td>${escapeHtml(formatTime(a.createdAt))}</td>
       <td>${escapeHtml(a.reason)}</td>
       <td>${escapeHtml(a.paymentMode)}<br><small>${escapeHtml(a.paymentStatus || "Pending")} · ${money(a.fee)}</small></td>
       <td><button class="text-button view-appointment" data-id="${escapeHtml(a.id)}" type="button">View</button></td>
     </tr>`).join("");
-  $("todayCount").textContent = appointments.length;
-  const total = appointments.filter(a => a.paymentStatus === "Verified").reduce((sum,a) => sum + Number(a.fee || 0), 0);
+  const today = localDateInputValue();
+  const todaysAppointments = appointments.filter(a => a.createdAt && localDateInputValue(new Date(a.createdAt)) === today);
+  $("todayCount").textContent = todaysAppointments.length;
+  const total = todaysAppointments.filter(a => a.paymentStatus === "Verified").reduce((sum,a) => sum + Number(a.fee || 0), 0);
   $("collectionTotal").textContent = money(total);
   document.querySelectorAll(".view-appointment").forEach(button => button.addEventListener("click", () => {
     currentAppointment = appointments.find(a => a.id === button.dataset.id);
@@ -144,7 +170,7 @@ function showConfirmationForCurrent() {
   $("createdAppointmentId").textContent = currentAppointment.id;
   $("createdPatientName").textContent = currentAppointment.patientName;
   $("createdDoctor").textContent = currentAppointment.doctor;
-  $("createdDate").textContent = new Date(currentAppointment.appointmentDate + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"});
+  $("createdDate").textContent = formatDate(currentAppointment.appointmentDate);
   $("createdTime").textContent = formatTime(currentAppointment.createdAt);
   appointmentSection.hidden = true;
   newAppointmentSection.hidden = true;
@@ -161,6 +187,7 @@ $("printFormButton").addEventListener("click", () => {
     <h2 class="print-title">Appointment details</h2>
     <div class="print-grid">
       ${printField("Appointment ID",a.id)}${printField("Appointment date",formatDate(a.appointmentDate))}
+      ${printField("Registered at",formatTime(a.createdAt))}
       ${printField("Patient name",a.patientName)}${printField("Phone number",a.phone)}
       ${printField("Age",a.age ? a.age+" years" : "—")}${printField("Assigned doctor",a.doctor)}
       ${printField("Height",a.height ? a.height+" cm" : "—")}${printField("Weight",a.weight ? a.weight+" kg" : "—")}
@@ -172,9 +199,14 @@ $("printFormButton").addEventListener("click", () => {
   window.print();
 });
 function printField(label,value) { return `<div class="print-field"><small>${escapeHtml(label)}</small><strong>${escapeHtml(value || "—")}</strong></div>`; }
-function formatDate(value) { return new Date(value+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"}); }
+function formatDate(value) {
+  if (!value) return "—";
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
 function formatTime(value) {
   const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
 
@@ -296,3 +328,12 @@ function closeDoctorForm() {
   showDoctorFormButton.hidden = false;
 }
 showDoctorFormButton.addEventListener("click", openDoctorForm);
+
+
+window.addEventListener("focus", () => {
+  if (!workspaceView.hidden) { updateCurrentDateLabel(); updateRegistrationClock(); }
+});
+window.setInterval(() => {
+  if (!workspaceView.hidden) updateCurrentDateLabel();
+  if (!newAppointmentSection.hidden) updateRegistrationClock();
+}, 30000);
