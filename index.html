@@ -36,6 +36,7 @@
           <button class="nav-item active" type="button"><span>▦</span> Overview</button>
           <button class="nav-item" type="button" id="navNewAppointment"><span>＋</span> New appointment</button>
           <button class="nav-item" type="button" id="navAppointments"><span>▤</span> Appointments</button>
+          <button class="nav-item" type="button" id="navSettings"><span>⚙</span> Clinic settings</button>
         </nav>
         <div class="sidebar-bottom">
           <div class="user-avatar">A</div>
@@ -93,7 +94,7 @@
                 <h3>Appointment details</h3>
                 <div class="form-grid">
                   <div class="field"><label for="appointmentDate">Appointment date <b>*</b></label><input id="appointmentDate" name="appointmentDate" type="date" required /></div>
-                  <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option><option>Dr. A — General Physician</option><option>Dr. B — Dermatologist</option><option>Dr. C — Cardiologist</option></select></div>
+                  <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option></select></div>
                   <div class="field span-2"><label for="reason">Reason for visit <b>*</b></label><textarea id="reason" name="reason" rows="3" placeholder="Record the reason as described by the patient. Do not enter a diagnosis here." required></textarea><small>Patient-stated complaint only. The doctor will enter the clinical diagnosis.</small></div>
                 </div>
               </div>
@@ -111,6 +112,37 @@
 
               <div class="form-actions"><button class="secondary-button" id="cancelAppointment" type="button">Cancel</button><button class="primary-button" type="submit">Create appointment</button></div>
             </form>
+          </section>
+
+
+          <section class="panel settings-panel" id="settingsSection" hidden>
+            <div class="panel-heading">
+              <div><h2>Clinic settings</h2><p>Manage the doctors available for appointment allocation.</p></div>
+              <span class="step-label">CLINIC ADMIN</span>
+            </div>
+            <div class="settings-content">
+              <div class="settings-intro">
+                <h3>Doctors & specialities</h3>
+                <p>Add doctors, update their speciality and consultation fee, or deactivate profiles when they are no longer practising at this clinic. Existing appointment records will be retained.</p>
+              </div>
+              <form id="doctorForm" class="doctor-form">
+                <input type="hidden" id="doctorEditId" />
+                <div class="form-grid">
+                  <div class="field"><label for="doctorName">Doctor name <b>*</b></label><input id="doctorName" placeholder="e.g. Dr. Ananya Rao" required /></div>
+                  <div class="field"><label for="doctorSpeciality">Speciality <b>*</b></label><input id="doctorSpeciality" placeholder="e.g. Dermatologist" required /></div>
+                  <div class="field"><label for="doctorFee">Consultation fee (₹)</label><input id="doctorFee" type="number" min="0" step="1" placeholder="e.g. 500" /></div>
+                  <div class="field"><label for="doctorPhone">Doctor WhatsApp / phone</label><input id="doctorPhone" type="tel" placeholder="Optional, for future notifications" /></div>
+                </div>
+                <div class="form-actions settings-actions"><button class="secondary-button" id="cancelDoctorEdit" type="button">Clear</button><button class="primary-button" id="saveDoctorButton" type="submit">Add doctor</button></div>
+              </form>
+              <div class="table-wrap">
+                <table class="doctors-table">
+                  <thead><tr><th>Doctor</th><th>Speciality</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="doctorsTable"></tbody>
+                </table>
+              </div>
+              <p class="inline-note">Only active doctors appear in the New Appointment allocation list. Deactivated doctors remain visible in historical appointment records.</p>
+            </div>
           </section>
 
           <section class="panel confirmation-panel" id="confirmationSection" hidden>
