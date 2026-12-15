@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClinicDesk | Sign in</title>
+  <title>ClinicDesk | Reception</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,52 +14,140 @@
     </header>
 
     <section class="login-card" id="loginView" aria-labelledby="login-title">
-      <div class="login-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" role="img">
-          <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-          <path d="M10 16l4-4-4-4M14 12H3" />
-        </svg>
-      </div>
-
+      <div class="login-icon" aria-hidden="true">↗</div>
       <h1 id="login-title">Welcome back</h1>
       <p class="subtitle">Sign in to your clinic workspace</p>
-
       <form class="login-form" id="loginForm">
         <label for="username">Username</label>
-        <input id="username" name="username" type="text"
-               placeholder="Enter username" autocomplete="username" required />
-
-        <div class="password-heading">
-          <label for="password">Password</label>
-        </div>
-        <input id="password" name="password" type="password"
-               placeholder="Enter password" autocomplete="current-password" required />
-
+        <input id="username" name="username" type="text" placeholder="Enter username" autocomplete="username" required />
+        <div class="password-heading"><label for="password">Password</label></div>
+        <input id="password" name="password" type="password" placeholder="Enter password" autocomplete="current-password" required />
         <p class="form-message" id="formMessage" role="alert"></p>
-        <button class="sign-in-button" type="submit">Sign in</button>
+        <button class="primary-button sign-in-button" type="submit">Sign in</button>
       </form>
-
-      <p class="access-note">Demo access is provided for the ClinicDesk prototype.</p>
+      <p class="access-note">Demo access for the ClinicDesk prototype.</p>
     </section>
 
-    <section class="workspace-card" id="workspaceView" hidden>
-      <div class="workspace-top">
-        <div>
-          <p class="eyebrow">CLINICDESK WORKSPACE</p>
-          <h1>Welcome, Admin</h1>
-          <p class="subtitle">You're signed in to the prototype.</p>
+    <section class="app-shell" id="workspaceView" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-mark">C</div><strong>ClinicDesk</strong></div>
+        <div class="clinic-label">CLINIC WORKSPACE</div>
+        <nav class="nav">
+          <button class="nav-item active" type="button"><span>▦</span> Overview</button>
+          <button class="nav-item" type="button" id="navNewAppointment"><span>＋</span> New appointment</button>
+          <button class="nav-item" type="button" id="navAppointments"><span>▤</span> Appointments</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="user-avatar">A</div>
+          <div><strong>Admin</strong><small>Reception desk</small></div>
+          <button class="logout-button" id="logoutButton" type="button" title="Sign out">↪</button>
         </div>
-        <button class="text-button" id="logoutButton" type="button">Sign out</button>
-      </div>
-      <div class="coming-soon">
-        <div class="coming-icon">✓</div>
-        <h2>You're in!</h2>
-        <p>The admin and receptionist dashboard will be built here next.</p>
-      </div>
-    </section>
+      </aside>
 
+      <section class="main-area">
+        <header class="topbar">
+          <div><p class="eyebrow">MONDAY, 15 DECEMBER 2026</p><h1>Reception overview</h1></div>
+          <button class="primary-button" id="topNewAppointment" type="button">＋ New appointment</button>
+        </header>
+
+        <div class="content">
+          <div class="welcome-row">
+            <div><h2>Good afternoon, Admin</h2><p>Here's what's happening at your clinic today.</p></div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card"><span>Today's appointments</span><strong id="todayCount">0</strong><small>Appointments registered today</small></article>
+            <article class="stat-card"><span>Doctors available</span><strong>3</strong><small>Doctor profiles in this demo</small></article>
+            <article class="stat-card"><span>Consultation collection</span><strong id="collectionTotal">₹0</strong><small>Recorded payments today</small></article>
+          </div>
+
+          <section class="panel appointment-panel" id="appointmentSection">
+            <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><button class="text-button" id="panelNewAppointment" type="button">＋ Add appointment</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Reason for visit</th><th>Payment</th><th></th></tr></thead>
+                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="6">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel form-panel" id="newAppointmentSection" hidden>
+            <div class="panel-heading form-heading">
+              <div><button class="back-button" id="backToOverview" type="button">← Back to overview</button><h2>New appointment</h2><p>Register a walk-in or a patient who called the clinic.</p></div>
+              <span class="step-label">RECEPTION DESK</span>
+            </div>
+            <form id="appointmentForm">
+              <div class="form-section">
+                <h3>Patient details</h3>
+                <div class="form-grid">
+                  <div class="field span-2"><label for="patientName">Patient name <b>*</b></label><input id="patientName" name="patientName" placeholder="Enter full name" required /></div>
+                  <div class="field"><label for="phone">Phone number <b>*</b></label><input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" pattern="[0-9+() -]{8,16}" required /></div>
+                  <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="0" max="120" placeholder="e.g. 32" /></div>
+                  <div class="field"><label for="height">Height (cm)</label><input id="height" name="height" type="number" min="0" max="250" step="0.1" placeholder="e.g. 168" /></div>
+                  <div class="field"><label for="weight">Weight (kg)</label><input id="weight" name="weight" type="number" min="0" max="500" step="0.1" placeholder="e.g. 64" /></div>
+                  <div class="field"><label for="bp">Blood pressure (mmHg)</label><input id="bp" name="bp" placeholder="e.g. 120/80" /></div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3>Appointment details</h3>
+                <div class="form-grid">
+                  <div class="field"><label for="appointmentDate">Appointment date <b>*</b></label><input id="appointmentDate" name="appointmentDate" type="date" required /></div>
+                  <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option><option>Dr. A — General Physician</option><option>Dr. B — Dermatologist</option><option>Dr. C — Cardiologist</option></select></div>
+                  <div class="field span-2"><label for="reason">Reason for visit <b>*</b></label><textarea id="reason" name="reason" rows="3" placeholder="Record the reason as described by the patient. Do not enter a diagnosis here." required></textarea><small>Patient-stated complaint only. The doctor will enter the clinical diagnosis.</small></div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3>Consultation fee</h3>
+                <div class="form-grid">
+                  <div class="field"><label for="fee">Consultation fee (₹)</label><input id="fee" name="fee" type="number" min="0" step="1" placeholder="e.g. 500" /></div>
+                  <div class="field"><label for="paymentMode">Payment mode <b>*</b></label><select id="paymentMode" name="paymentMode" required><option value="">Select payment mode</option><option>UPI</option><option>Cash</option><option>Card</option><option>Pay later</option></select></div>
+                  <div class="field"><label for="paymentStatus">Payment status</label><select id="paymentStatus" name="paymentStatus"><option>Pending</option><option>Paid — to be verified</option><option>Verified</option></select></div>
+                  <div class="field"><label for="upiReference">UPI transaction reference</label><input id="upiReference" name="upiReference" placeholder="Enter UPI reference (if applicable)" /></div>
+                </div>
+                <p class="inline-note">UPI payments are manually verified against the clinic's UPI app or bank statement. Do not mark a payment verified until checked.</p>
+              </div>
+
+              <div class="form-actions"><button class="secondary-button" id="cancelAppointment" type="button">Cancel</button><button class="primary-button" type="submit">Create appointment</button></div>
+            </form>
+          </section>
+
+          <section class="panel confirmation-panel" id="confirmationSection" hidden>
+            <div class="success-mark">✓</div>
+            <h2>Appointment created</h2>
+            <p class="muted">The appointment has been added to this demo session.</p>
+            <div class="appointment-summary">
+              <div><small>APPOINTMENT ID</small><strong id="createdAppointmentId">—</strong></div>
+              <div><small>PATIENT</small><strong id="createdPatientName">—</strong></div>
+              <div><small>ASSIGNED DOCTOR</small><strong id="createdDoctor">—</strong></div>
+              <div><small>APPOINTMENT DATE</small><strong id="createdDate">—</strong></div>
+            </div>
+            <div class="confirmation-actions">
+              <button class="secondary-button" id="printFormButton" type="button">▣ Print consultation form</button>
+              <button class="secondary-button" id="openWhatsAppButton" type="button">↗ WhatsApp notification</button>
+              <button class="primary-button" id="doneButton" type="button">Back to appointments</button>
+            </div>
+            <div class="whatsapp-box" id="whatsappBox" hidden>
+              <h3>WhatsApp notification</h3>
+              <p>Choose who should receive the appointment notification.</p>
+              <div class="recipient-options">
+                <label><input type="radio" name="recipient" value="patient" checked /> Patient</label>
+                <label><input type="radio" name="recipient" value="doctor" /> Assigned doctor</label>
+                <label><input type="radio" name="recipient" value="both" /> Both</label>
+              </div>
+              <button class="primary-button" id="triggerWhatsApp" type="button">Submit notification</button>
+              <small id="whatsappStatus" class="inline-note">Demo button only — WhatsApp delivery will be connected later.</small>
+            </div>
+          </section>
+        </div>
+      </section>
+    </section>
     <footer class="footer">ClinicDesk · Clinic operations, made simpler</footer>
   </main>
+
+  <section class="print-sheet" id="printSheet" aria-hidden="true"></section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="script.js"></script>
 </body>
 </html>
