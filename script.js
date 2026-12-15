@@ -219,6 +219,7 @@ function renderDoctors() {
 function editDoctor(id) {
   const d = doctors.find(item => item.id === id);
   if (!d) return;
+  openDoctorForm();
   $("doctorEditId").value = d.id;
   $("doctorName").value = d.name;
   $("doctorSpeciality").value = d.speciality;
@@ -258,9 +259,10 @@ $("doctorForm").addEventListener("submit", event => {
   }
   resetDoctorForm();
   renderDoctors();
+  closeDoctorForm();
   showToast(id ? "Doctor details updated." : "Doctor added to this clinic.");
 });
-$("cancelDoctorEdit").addEventListener("click", resetDoctorForm);
+$("cancelDoctorEdit").addEventListener("click", closeDoctorForm);
 $("navSettings").addEventListener("click", () => {
   appointmentSection.hidden = true;
   newAppointmentSection.hidden = true;
@@ -279,3 +281,17 @@ $("doctor").addEventListener("change", () => {
   const selected = doctors.find(d => d.id === $("doctor").value);
   if (selected && selected.fee) $("fee").value = selected.fee;
 });
+
+// Add-doctor form is hidden by default and shown only on demand.
+const showDoctorFormButton = $("showDoctorForm");
+function openDoctorForm() {
+  $("doctorForm").hidden = false;
+  showDoctorFormButton.hidden = true;
+  $("doctorName").focus();
+}
+function closeDoctorForm() {
+  resetDoctorForm();
+  $("doctorForm").hidden = true;
+  showDoctorFormButton.hidden = false;
+}
+showDoctorFormButton.addEventListener("click", openDoctorForm);
