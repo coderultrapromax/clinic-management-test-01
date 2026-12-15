@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicDesk | Sign in</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">C</div>
+      <span>ClinicDesk</span>
+    </header>
+
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img">
+          <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+          <path d="M10 16l4-4-4-4M14 12H3" />
+        </svg>
+      </div>
+
+      <h1 id="login-title">Welcome back</h1>
+      <p class="subtitle">Sign in to your clinic workspace</p>
+
+      <form class="login-form">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email"
+               placeholder="you@clinic.com" autocomplete="username" />
+
+        <div class="password-heading">
+          <label for="password">Password</label>
+          <button class="text-button" type="button">Forgot password?</button>
+        </div>
+        <input id="password" name="password" type="password"
+               placeholder="Enter your password" autocomplete="current-password" />
+
+        <button class="sign-in-button" type="button">Sign in</button>
+      </form>
+
+      <p class="access-note">Your clinic administrator provides your login credentials.</p>
+    </section>
+
+    <footer class="footer">ClinicDesk · Clinic operations, made simpler</footer>
+  </main>
+  <script src="script.js"></script>\n</body>
+</html>
