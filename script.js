@@ -145,6 +145,7 @@ function showConfirmationForCurrent() {
   $("createdPatientName").textContent = currentAppointment.patientName;
   $("createdDoctor").textContent = currentAppointment.doctor;
   $("createdDate").textContent = new Date(currentAppointment.appointmentDate + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"});
+  $("createdTime").textContent = formatTime(currentAppointment.createdAt);
   appointmentSection.hidden = true;
   newAppointmentSection.hidden = true;
   confirmationSection.hidden = false;
