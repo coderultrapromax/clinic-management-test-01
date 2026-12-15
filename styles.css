@@ -137,3 +137,32 @@ body.authenticated > .page > .brand { display: none; }
 @media (max-width: 620px) {
   .settings-intro-row { align-items: flex-start; flex-direction: column; }
 }
+
+/* Appointment-created confirmation: use the available content width and improve readability. */
+.confirmation-panel {
+  width: min(100%, 1000px);
+  max-width: 1000px;
+  padding: 38px 42px;
+}
+.confirmation-panel .appointment-summary {
+  gap: 20px 28px;
+  margin: 30px 0;
+  padding: 24px 26px;
+}
+.confirmation-panel .appointment-summary strong {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.confirmation-panel .appointment-summary small {
+  font-size: 10px;
+}
+.confirmation-panel .confirmation-actions {
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .confirmation-panel { padding: 24px 18px; }
+  .confirmation-panel .appointment-summary { padding: 18px; gap: 16px; }
+}
+@media (max-width: 460px) {
+  .confirmation-panel .appointment-summary { grid-template-columns: 1fr; }
+}
