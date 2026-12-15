@@ -166,3 +166,24 @@ body.authenticated > .page > .brand { display: none; }
 @media (max-width: 460px) {
   .confirmation-panel .appointment-summary { grid-template-columns: 1fr; }
 }
+
+/* ClinicDesk v1.4: full-width confirmation and separate platform console. */
+.content { max-width: none; }
+.confirmation-panel { width: 100%; max-width: none; }
+.super-admin-page { background: #f4f6f8; }
+.super-topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 34px; background:#fff; border-bottom:1px solid #e8ebee; }
+.super-topbar .sidebar-brand { padding:0; }
+.super-topbar .sidebar-brand span { color:#858d96; font-size:11px; font-weight:500; }
+.super-content { max-width:1500px; margin:0 auto; padding:38px; }
+.super-content h1 { margin:5px 0 7px; }
+.super-subtitle { margin:0; color:#7c858e; font-size:13px; }
+.super-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:26px 0; }
+.super-card { margin:0; padding:22px; min-height:190px; }
+.super-card small { color:#929aa3; font-size:9px; font-weight:750; letter-spacing:.8px; }
+.super-card h2 { margin:12px 0 8px; font-size:17px; }
+.super-card p { min-height:44px; margin:0 0 18px; color:#737d87; font-size:12px; line-height:1.6; }
+.coming-soon { display:inline-block; padding:6px 9px; border-radius:6px; background:#f1f3f5; color:#68717b; font-size:10px; font-weight:650; }
+.super-warning { margin:8px 0 20px; padding:15px 17px; border:1px solid #e6eaed; border-radius:9px; background:#fff; color:#626b75; font-size:11px; line-height:1.6; }
+.super-warning strong { color:#252a31; }
+@media(max-width:850px){.super-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.super-content{padding:25px 20px;}}
+@media(max-width:560px){.super-grid{grid-template-columns:1fr;}.super-topbar{padding:15px;}.super-content{padding:22px 14px;}}
