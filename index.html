@@ -121,11 +121,14 @@
               <span class="step-label">CLINIC ADMIN</span>
             </div>
             <div class="settings-content">
-              <div class="settings-intro">
-                <h3>Doctors & specialities</h3>
-                <p>Add doctors, update their speciality and consultation fee, or deactivate profiles when they are no longer practising at this clinic. Existing appointment records will be retained.</p>
+              <div class="settings-intro settings-intro-row">
+                <div>
+                  <h3>Doctors & specialities</h3>
+                  <p>Add doctors, update their speciality and consultation fee, or deactivate profiles when they are no longer practising at this clinic. Existing appointment records will be retained.</p>
+                </div>
+                <button class="primary-button" id="showDoctorForm" type="button">+ Add new doctor</button>
               </div>
-              <form id="doctorForm" class="doctor-form">
+              <form id="doctorForm" class="doctor-form" hidden>
                 <input type="hidden" id="doctorEditId" />
                 <div class="form-grid">
                   <div class="field"><label for="doctorName">Doctor name <b>*</b></label><input id="doctorName" placeholder="e.g. Dr. Ananya Rao" required /></div>
