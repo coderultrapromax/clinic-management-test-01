@@ -130,3 +130,10 @@ body.authenticated > .page > .brand { display: none; }
 .table-action { border: 0; padding: 4px 6px; background: transparent; color: #4e5964; font-size: 11px; font-weight: 650; }
 .table-action.danger { color: #a13d35; }
 @media (max-width: 650px) { .settings-content { padding: 15px; } .doctor-form { padding: 13px; } }
+
+/* Add-doctor form stays collapsed until requested. */
+.settings-intro-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.settings-intro-row > div { min-width: 0; }
+@media (max-width: 620px) {
+  .settings-intro-row { align-items: flex-start; flex-direction: column; }
+}
