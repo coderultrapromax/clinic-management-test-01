@@ -13,7 +13,7 @@
       <span>ClinicDesk</span>
     </header>
 
-    <section class="login-card" aria-labelledby="login-title">
+    <section class="login-card" id="loginView" aria-labelledby="login-title">
       <div class="login-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" role="img">
           <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
@@ -24,25 +24,42 @@
       <h1 id="login-title">Welcome back</h1>
       <p class="subtitle">Sign in to your clinic workspace</p>
 
-      <form class="login-form">
-        <label for="email">Email address</label>
-        <input id="email" name="email" type="email"
-               placeholder="you@clinic.com" autocomplete="username" />
+      <form class="login-form" id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text"
+               placeholder="Enter username" autocomplete="username" required />
 
         <div class="password-heading">
           <label for="password">Password</label>
-          <button class="text-button" type="button">Forgot password?</button>
         </div>
         <input id="password" name="password" type="password"
-               placeholder="Enter your password" autocomplete="current-password" />
+               placeholder="Enter password" autocomplete="current-password" required />
 
-        <button class="sign-in-button" type="button">Sign in</button>
+        <p class="form-message" id="formMessage" role="alert"></p>
+        <button class="sign-in-button" type="submit">Sign in</button>
       </form>
 
-      <p class="access-note">Your clinic administrator provides your login credentials.</p>
+      <p class="access-note">Demo access is provided for the ClinicDesk prototype.</p>
+    </section>
+
+    <section class="workspace-card" id="workspaceView" hidden>
+      <div class="workspace-top">
+        <div>
+          <p class="eyebrow">CLINICDESK WORKSPACE</p>
+          <h1>Welcome, Admin</h1>
+          <p class="subtitle">You're signed in to the prototype.</p>
+        </div>
+        <button class="text-button" id="logoutButton" type="button">Sign out</button>
+      </div>
+      <div class="coming-soon">
+        <div class="coming-icon">✓</div>
+        <h2>You're in!</h2>
+        <p>The admin and receptionist dashboard will be built here next.</p>
+      </div>
     </section>
 
     <footer class="footer">ClinicDesk · Clinic operations, made simpler</footer>
   </main>
-  <script src="script.js"></script>\n</body>
+  <script src="script.js"></script>
+</body>
 </html>
