@@ -273,3 +273,29 @@ body.authenticated > .page > .brand { display: none; }
 }
 
 .doctor-form[hidden], .clinical-feedback-panel[hidden], .doctor-record-panel[hidden] { display:none !important; }
+
+/* Doctor portal settings and medicine prescription rows */
+.doctor-settings-panel { margin-top:18px; }
+.doctor-settings-panel .settings-content { padding:20px 22px; }
+.doctor-setting-row { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:15px 0 20px; margin-bottom:18px; border-bottom:1px solid #edf0f2; }
+.doctor-setting-row strong { display:block; font-size:13px; }
+.doctor-setting-row p { margin:5px 0 0; color:#7c858e; font-size:11px; }
+.switch-control { position:relative; display:inline-flex; width:46px; height:26px; flex:none; }
+.switch-control input { opacity:0; width:0; height:0; }
+.switch-slider { position:absolute; inset:0; cursor:pointer; border-radius:20px; background:#cbd1d6; transition:.2s; }
+.switch-slider:before { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 3px #0002; }
+.switch-control input:checked + .switch-slider { background:#267647; }
+.switch-control input:checked + .switch-slider:before { transform:translateX(20px); }
+.medicine-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.medicine-heading label { display:block; margin-bottom:4px; }
+.medicine-heading small { color:#7c858e; font-size:11px; }
+.doctor-medicine-row { display:grid; grid-template-columns:1.2fr .8fr 1fr auto; align-items:end; gap:10px; padding:12px; margin-bottom:10px; border:1px solid #e9edf0; border-radius:9px; background:#fafbfc; }
+.doctor-medicine-row .field { min-width:0; }
+.doctor-medicine-row .field label { font-size:10px; }
+.doctor-medicine-row .field input, .doctor-medicine-row .field select { min-width:0; padding:9px 10px; font-size:11px; }
+.remove-medicine-row { padding:9px 10px; font-size:10px; }
+.doctor-record-actions { flex-wrap:wrap; }
+.doctor-record-actions button { white-space:nowrap; }
+.doctor-sidebar .nav-item { border:0; background:transparent; text-align:left; cursor:pointer; font:inherit; }
+.doctor-sidebar .nav-item.active { background:#f0f2f3; font-weight:700; color:#20262d; }
+@media(max-width:700px) { .doctor-medicine-row { grid-template-columns:1fr 1fr; } .doctor-medicine-row .remove-medicine-row { justify-self:start; } .doctor-record-actions button { flex:1; } .doctor-settings-panel .settings-content { padding:15px; } }
