@@ -187,3 +187,34 @@ body.authenticated > .page > .brand { display: none; }
 .super-warning strong { color:#252a31; }
 @media(max-width:850px){.super-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.super-content{padding:25px 20px;}}
 @media(max-width:560px){.super-grid{grid-template-columns:1fr;}.super-topbar{padding:15px;}.super-content{padding:22px 14px;}}
+
+
+/* ClinicDesk V4: receptionist live doctor queues */
+.queue-panel { margin-bottom: 20px; }
+.queue-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:0 22px 18px; }
+.queue-summary-card { padding:13px 15px; border:1px solid #edf0f2; border-radius:10px; background:#fafbfc; }
+.queue-summary-card span { display:block; color:#78828c; font-size:11px; }
+.queue-summary-card strong { display:block; margin-top:5px; color:#202832; font-size:23px; }
+.doctor-queues { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:0 22px 18px; }
+.doctor-queue-card { min-width:0; border:1px solid #e9edf0; border-radius:11px; overflow:hidden; background:#fff; }
+.doctor-queue-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:14px; background:#fafbfc; border-bottom:1px solid #edf0f2; }
+.doctor-queue-head h3 { margin:0 0 4px; font-size:13px; }
+.doctor-queue-head p { margin:0; color:#818b95; font-size:10px; }
+.queue-doctor-state { flex:none; padding:4px 7px; border-radius:20px; background:#eaf5ee; color:#267647; font-size:9px; font-weight:700; }
+.queue-doctor-state.busy { background:#fff4df; color:#93620c; }
+.queue-patient-list { padding:8px 12px 12px; }
+.queue-patient { padding:10px 2px; border-bottom:1px solid #f0f2f4; }
+.queue-patient:last-child { border-bottom:0; }
+.queue-patient-top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.queue-patient-name { font-size:11px; font-weight:700; color:#303943; }
+.queue-patient-meta { margin-top:4px; color:#7c8791; font-size:10px; line-height:1.5; }
+.queue-position { color:#7d8790; font-size:9px; font-weight:700; }
+.queue-actions { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.queue-action { border:1px solid #e3e7ea; border-radius:6px; padding:5px 7px; background:#fff; color:#46515c; font-size:9px; font-weight:650; cursor:pointer; }
+.queue-action.primary { background:#202a35; border-color:#202a35; color:#fff; }
+.queue-action.danger { color:#a13d35; }
+.queue-empty { padding:18px 12px; color:#89929a; font-size:11px; text-align:center; }
+.queue-estimate { margin-top:7px; color:#267647; font-size:10px; font-weight:700; }
+.queue-note { margin:0; padding:0 22px 18px; }
+@media (max-width: 900px) { .doctor-queues { grid-template-columns:1fr 1fr; } }
+@media (max-width: 620px) { .doctor-queues { grid-template-columns:1fr; padding:0 14px 14px; } .queue-summary { padding:0 14px 14px; gap:7px; } .queue-summary-card { padding:10px; } .queue-summary-card strong { font-size:20px; } .queue-note { padding:0 14px 14px; } }
