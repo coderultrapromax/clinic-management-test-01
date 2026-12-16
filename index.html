@@ -37,6 +37,7 @@
           <a class="nav-item" data-page="overview" href="#overview"><span>▦</span> Overview</a>
           <a class="nav-item" data-page="new-appointment" href="#new-appointment"><span>＋</span> New appointment</a>
           <a class="nav-item" data-page="appointments" href="#appointments"><span>▤</span> Appointments</a>
+          <a class="nav-item" data-page="follow-ups" href="#follow-ups"><span>◷</span> Follow-ups</a>
           <button class="nav-item" type="button" id="navSettings"><span>⚙</span> Clinic settings</button>
         </nav>
         <div class="sidebar-bottom">
@@ -88,6 +89,16 @@
                 <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="10">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
               </table>
             </div>
+          </section>
+
+          <section class="panel appointment-panel" id="followUpsSection" hidden>
+            <div class="panel-heading"><div><h2>Follow-up management</h2><p>Track patients whose doctors have recommended a follow-up. Contacting a patient does not automatically create an appointment.</p></div></div>
+            <div class="stats-grid followup-stats">
+              <article class="stat-card"><span>Upcoming · 7 days</span><strong id="followupUpcomingCount">0</strong></article>
+              <article class="stat-card"><span>Due today</span><strong id="followupTodayCount">0</strong></article>
+              <article class="stat-card"><span>Overdue</span><strong id="followupOverdueCount">0</strong></article>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Follow-up date</th><th>Last visit</th><th>Follow-up status</th><th>Actions</th></tr></thead><tbody id="followupsTable"><tr class="empty-row"><td colspan="6">No follow-ups recorded yet. Doctors can add a follow-up date in their consultation record.</td></tr></tbody></table></div>
           </section>
 
           <section class="panel form-panel" id="newAppointmentSection" hidden>
