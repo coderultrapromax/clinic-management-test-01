@@ -234,3 +234,40 @@ body.authenticated > .page > .brand { display: none; }
 #panelNewAppointment { text-decoration:none; }
 #backToOverview { display:inline-block; text-decoration:none; }
 .duration-field { max-width: 360px; }
+
+
+/* ClinicDesk demo v7: login, doctor portal and shared browser data */
+.show-password-option { display:flex; align-items:center; gap:7px; margin:2px 0 4px; color:#68717b; font-size:11px; }
+.show-password-option input { width:auto; min-height:auto; }
+.access-note { line-height:1.7; }
+.doctor-workspace { display:flex; min-height:100vh; }
+.doctor-workspace[hidden] { display:none !important; }
+.doctor-appointments-panel, .doctor-record-panel { margin-top:18px; }
+.doctor-appointment-list { padding:0 20px; }
+.doctor-appointment-row { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:17px 0; border-bottom:1px solid #edf0f2; }
+.doctor-appointment-row:last-child { border-bottom:0; }
+.doctor-appointment-main { min-width:0; }
+.doctor-appointment-main strong, .doctor-appointment-main small { display:block; }
+.doctor-appointment-main strong { font-size:13px; }
+.doctor-appointment-main small { margin-top:5px; color:#8a929a; font-size:10px; }
+.doctor-appointment-main p { margin:7px 0 0; color:#68717b; font-size:11px; }
+.doctor-appointment-side { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.doctor-appointment-side .secondary-button { padding:8px 11px; font-size:10px; }
+.doctor-record-panel .form-section { border-bottom:0; }
+.doctor-patient-context { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 22px 0; padding:14px; border-radius:9px; background:#f7f8f9; }
+.doctor-patient-context small, .doctor-patient-context strong { display:block; }
+.doctor-patient-context small, .clinical-feedback-grid small { color:#89919a; font-size:10px; margin-bottom:5px; }
+.doctor-patient-context strong { font-size:11px; line-height:1.5; }
+.clinical-feedback-panel { margin:20px 0; padding:17px; border:1px solid #e5e9ec; border-radius:10px; text-align:left; }
+.clinical-feedback-panel h3 { margin:0 0 13px; font-size:14px; }
+.clinical-feedback-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.clinical-feedback-grid small, .clinical-feedback-grid strong { display:block; }
+.clinical-feedback-grid strong { font-size:12px; line-height:1.5; white-space:pre-wrap; }
+@media (max-width:650px) {
+ .doctor-workspace { display:block; }
+ .doctor-workspace .sidebar { width:100%; height:auto; position:static; }
+ .doctor-appointment-row { align-items:flex-start; flex-direction:column; }
+ .doctor-patient-context, .clinical-feedback-grid { grid-template-columns:1fr; }
+}
+
+.doctor-form[hidden], .clinical-feedback-panel[hidden], .doctor-record-panel[hidden] { display:none !important; }
