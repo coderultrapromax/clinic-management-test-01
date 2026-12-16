@@ -39,6 +39,7 @@
           <a class="nav-item" data-page="appointments" href="#appointments"><span>▤</span> Appointments</a>
           <a class="nav-item" data-page="follow-ups" href="#follow-ups"><span>◷</span> Follow-ups</a>
           <button class="nav-item" type="button" id="navSettings"><span>⚙</span> Clinic settings</button>
+          <button class="nav-item" type="button" id="navFees"><span>₹</span> Fee collection</button>
         </nav>
         <div class="sidebar-bottom">
           <div class="user-avatar">A</div>
@@ -61,12 +62,7 @@
           <div class="stats-grid">
             <article class="stat-card"><span>Today's appointments</span><strong id="todayCount">0</strong><small>Appointments registered today</small></article>
             <article class="stat-card"><span>Doctors available</span><strong>3</strong><small>Doctor profiles in this demo</small></article>
-
-            <button class="stat-card stat-card-action" id="openFeeDashboard" type="button">
-                  <span>Consultation collection</span>
-                  <strong id="collectionTotal">₹0</strong>
-                  <small>View fee summary →</small>
-            </button>
+            <button class="stat-card stat-card-action" id="openFeeDashboard" type="button"><span>Consultation collection</span><strong id="collectionTotal">₹0</strong><small>View fee summary →</small></button>
           </div>
 
 
@@ -84,6 +80,46 @@
               <p class="queue-empty">Doctor queues will appear here when appointments are registered.</p>
             </div>
             <p class="inline-note queue-note">Queue order follows the scheduled consultation time. If no time is selected, registration time is used. Future-dated appointments are not shown in today's queue.</p>
+          </section>
+
+          <section class="fee-dashboard" id="feeDashboardSection" hidden>
+            <div class="fee-page-heading">
+              <div><a class="back-button" id="backFromFees" href="#overview">← Back to overview</a><h2>Fee Summary Dashboard</h2><p>Track verified consultation payments across your clinic.</p></div>
+              <button class="primary-button fee-export-button" id="exportFeeDashboard" type="button"><span aria-hidden="true">⇩</span> Download Excel</button>
+            </div>
+            <section class="fee-filter-panel">
+              <div class="fee-filter-title"><div><h3>Reporting period</h3><p>Choose how you want to analyse collections.</p></div><span class="step-label">VERIFIED PAYMENTS ONLY</span></div>
+              <div class="fee-filter-controls">
+                <div class="field"><label for="feePeriod">View collection by</label><select id="feePeriod"><option value="lifetime">Lifetime</option><option value="year">Year</option><option value="quarter">Quarter</option><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option><option value="custom">Custom date range</option></select></div>
+                <div class="field" id="feeYearWrap" hidden><label for="feeYear">Year</label><select id="feeYear"></select></div>
+                <div class="field" id="feeQuarterWrap" hidden><label for="feeQuarter">Quarter</label><select id="feeQuarter"><option value="1">Q1 · Jan–Mar</option><option value="2">Q2 · Apr–Jun</option><option value="3">Q3 · Jul–Sep</option><option value="4">Q4 · Oct–Dec</option></select></div>
+                <div class="field" id="feeMonthWrap" hidden><label for="feeMonth">Month</label><input id="feeMonth" type="month" /></div>
+                <div class="field" id="feeDateWrap" hidden><label for="feeDate">Day</label><input id="feeDate" type="date" /></div>
+                <div class="field fee-custom-date" id="feeCustomWrap" hidden><label for="feeStartDate">From</label><input id="feeStartDate" type="date" /></div>
+                <div class="field fee-custom-date" id="feeCustomEndWrap" hidden><label for="feeEndDate">To</label><input id="feeEndDate" type="date" /></div>
+                <button class="secondary-button fee-apply-button" id="applyFeeFilters" type="button">Apply filters</button>
+              </div>
+              <p class="fee-period-caption" id="feePeriodCaption">Showing all verified collections since the clinic started using ClinicDesk.</p>
+            </section>
+            <div class="fee-kpi-grid">
+              <article class="fee-kpi fee-kpi-primary"><span>Lifetime collection</span><strong id="feeLifetimeTotal">₹0</strong><small>All verified payments</small></article>
+              <article class="fee-kpi"><span>Selected period collection</span><strong id="feeSelectedTotal">₹0</strong><small id="feeSelectedLabel">Lifetime</small></article>
+              <article class="fee-kpi"><span>Paid consultations</span><strong id="feePaidCount">0</strong><small>Verified transactions</small></article>
+              <article class="fee-kpi"><span>Average collection</span><strong id="feeAverage">₹0</strong><small>Per verified consultation</small></article>
+            </div>
+            <section class="panel fee-chart-panel">
+              <div class="panel-heading"><div><h3 id="feeChartTitle">Collection trend</h3><p>Collection totals grouped by the selected reporting period.</p></div></div>
+              <div class="fee-chart" id="feeChart"><p class="fee-empty">No verified collections for this period.</p></div>
+            </section>
+            <section class="panel fee-breakdown-panel">
+              <div class="panel-heading"><div><h3>Collection breakdown</h3><p id="feeBreakdownSubtitle">A detailed view of collections in the selected period.</p></div></div>
+              <div class="table-wrap"><table class="fee-table"><thead><tr><th>Period</th><th>Transactions</th><th>UPI</th><th>Cash</th><th>Card / Other</th><th>Total collection</th></tr></thead><tbody id="feeBreakdownTable"><tr class="empty-row"><td colspan="6">No verified payments found.</td></tr></tbody></table></div>
+            </section>
+            <section class="panel fee-transactions-panel">
+              <div class="panel-heading"><div><h3>Verified transaction register</h3><p>Individual payments included in the selected period.</p></div><span class="step-label" id="feeTransactionCount">0 TRANSACTIONS</span></div>
+              <div class="table-wrap"><table class="fee-table"><thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Payment date</th><th>Payment mode</th><th>UPI reference</th><th>Amount</th></tr></thead><tbody id="feeTransactionsTable"><tr class="empty-row"><td colspan="7">No verified payments found.</td></tr></tbody></table></div>
+            </section>
+            <p class="fee-data-note">Only payments marked <strong>Verified</strong> are included. In this browser-based demo, payment date is taken from the appointment registration timestamp because a separate verification timestamp is not currently stored.</p>
           </section>
 
           <section class="panel appointment-panel" id="appointmentSection">
@@ -281,6 +317,7 @@
 
   <section class="print-sheet" id="printSheet" aria-hidden="true"></section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
