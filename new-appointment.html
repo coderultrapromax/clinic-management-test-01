@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicDesk | New Appointment</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">C</div>
+      <span>ClinicDesk</span>
+    </header>
+
+    <section class="login-card" id="loginView" aria-labelledby="login-title">
+      <div class="login-icon" aria-hidden="true">↗</div>
+      <h1 id="login-title">Welcome back</h1>
+      <p class="subtitle">Sign in to your clinic workspace</p>
+      <form class="login-form" id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" placeholder="Enter username" autocomplete="username" required />
+        <div class="password-heading"><label for="password">Password</label></div>
+        <input id="password" name="password" type="password" placeholder="Enter password" autocomplete="current-password" required />
+        <p class="form-message" id="formMessage" role="alert"></p>
+        <button class="primary-button sign-in-button" type="submit">Sign in</button>
+      </form>
+      <p class="access-note">Demo access for the ClinicDesk prototype.</p>
+    </section>
+
+    <section class="app-shell" id="workspaceView" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-mark">C</div><strong>ClinicDesk</strong></div>
+        <div class="clinic-label">CLINIC WORKSPACE</div>
+        <nav class="nav">
+          <a class="nav-item" data-page="overview" href="overview.html"><span>▦</span> Overview</a>
+          <a class="nav-item" data-page="new-appointment" href="new-appointment.html"><span>＋</span> New appointment</a>
+          <a class="nav-item" data-page="appointments" href="appointments.html"><span>▤</span> Appointments</a>
+          <button class="nav-item" type="button" id="navSettings"><span>⚙</span> Clinic settings</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="user-avatar">A</div>
+          <div><strong>Admin</strong><small>Reception desk</small></div>
+          <button class="logout-button" id="logoutButton" type="button" title="Sign out">↪</button>
+        </div>
+      </aside>
+
+      <section class="main-area">
+        <header class="topbar">
+          <div><p class="eyebrow" id="currentDateLabel">—</p><h1>Reception overview</h1></div>
+          <a class="primary-button nav-cta" id="topNewAppointment" href="new-appointment.html">＋ New appointment</a>
+        </header>
+
+        <div class="content">
+          <div class="welcome-row">
+            <div><h2>Good afternoon, Admin</h2><p>Here's what's happening at your clinic today.</p></div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card"><span>Today's appointments</span><strong id="todayCount">0</strong><small>Appointments registered today</small></article>
+            <article class="stat-card"><span>Doctors available</span><strong>3</strong><small>Doctor profiles in this demo</small></article>
+            <article class="stat-card"><span>Consultation collection</span><strong id="collectionTotal">₹0</strong><small>Recorded payments today</small></article>
+          </div>
+
+
+          <section class="panel queue-panel" id="doctorQueueSection">
+            <div class="panel-heading">
+              <div><h2>Live doctor queue</h2><p>Today's appointments · sorted by scheduled consultation time · estimated consultation time: 5 minutes</p></div>
+              <span class="step-label" id="queueUpdatedAt">LIVE QUEUE</span>
+            </div>
+            <div class="queue-summary" id="queueSummary">
+              <div class="queue-summary-card"><span>In queue (waiting + scheduled)</span><strong id="queueWaitingCount">0</strong></div>
+              <div class="queue-summary-card"><span>In consultation</span><strong id="queueConsultingCount">0</strong></div>
+              <div class="queue-summary-card"><span>Completed</span><strong id="queueCompletedCount">0</strong></div>
+            </div>
+            <div class="doctor-queues" id="doctorQueues">
+              <p class="queue-empty">Doctor queues will appear here when appointments are registered.</p>
+            </div>
+            <p class="inline-note queue-note">Queue order follows the scheduled consultation time. If no time is selected, registration time is used. Future-dated appointments are not shown in today's queue.</p>
+          </section>
+
+          <section class="panel appointment-panel" id="appointmentSection">
+            <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><a class="text-button" id="panelNewAppointment" href="new-appointment.html">＋ Add appointment</a></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th>Queue status</th><th></th></tr></thead>
+                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="9">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel form-panel" id="newAppointmentSection" hidden>
+            <div class="panel-heading form-heading">
+              <div><a class="back-button" id="backToOverview" href="overview.html">← Back to overview</a><h2>New appointment</h2><p>Register a walk-in or a patient who called the clinic.</p></div>
+              <span class="step-label">RECEPTION DESK</span>
+            </div>
+            <form id="appointmentForm">
+              <div class="form-section">
+                <h3>Patient details</h3>
+                <div class="form-grid">
+                  <div class="field span-2"><label for="patientName">Patient name <b>*</b></label><input id="patientName" name="patientName" placeholder="Enter full name" required /></div>
+                  <div class="field"><label for="phone">Phone number <b>*</b></label><input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" pattern="[0-9+() -]{8,16}" required /></div>
+                  <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="0" max="120" placeholder="e.g. 32" /></div>
+                  <div class="field"><label for="height">Height (cm)</label><input id="height" name="height" type="number" min="0" max="250" step="0.1" placeholder="e.g. 168" /></div>
+                  <div class="field"><label for="weight">Weight (kg)</label><input id="weight" name="weight" type="number" min="0" max="500" step="0.1" placeholder="e.g. 64" /></div>
+                  <div class="field"><label for="bp">Blood pressure (mmHg)</label><input id="bp" name="bp" placeholder="e.g. 120/80" /></div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3>Appointment details</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="appointmentDate">Appointment date <b>*</b></label>
+                    <input id="appointmentDate" name="appointmentDate" type="date" required />
+                    <label class="time-toggle" for="useConsultationTime"><input id="useConsultationTime" type="checkbox" /> Set a specific consultation time</label>
+                    <div id="consultationTimeWrap" hidden>
+                      <label for="consultationTime">Consultation time</label>
+                      <input id="consultationTime" name="consultationTime" type="time" aria-label="Consultation time" />
+                      <small>Choose the planned time. The patient can still be admitted earlier if the doctor is free.</small>
+                    </div>
+                    <div class="field duration-field">
+                      <label for="consultationDuration">Estimated consultation duration (minutes)</label>
+                      <input id="consultationDuration" name="consultationDuration" type="number" min="1" max="180" step="1" value="5" />
+                      <small>Used to calculate the estimated waiting time.</small>
+                    </div>
+                  </div>
+                  <div class="field"><label for="registrationTime">Registration time (device local)</label><input id="registrationTime" type="text" readonly aria-readonly="true" value="--:--" /><small>Automatically captured when the appointment is created (24-hour format).</small></div>
+                  <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option></select></div>
+                  <div class="field span-2"><label for="reason">Reason for visit <b>*</b></label><textarea id="reason" name="reason" rows="3" placeholder="Record the reason as described by the patient. Do not enter a diagnosis here." required></textarea><small>Patient-stated complaint only. The doctor will enter the clinical diagnosis.</small></div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3>Consultation fee</h3>
+                <div class="form-grid">
+                  <div class="field"><label for="fee">Consultation fee (₹)</label><input id="fee" name="fee" type="number" min="0" step="1" placeholder="e.g. 500" /></div>
+                  <div class="field"><label for="paymentMode">Payment mode <b>*</b></label><select id="paymentMode" name="paymentMode" required><option value="">Select payment mode</option><option>UPI</option><option>Cash</option><option>Card</option><option>Pay later</option></select></div>
+                  <div class="field"><label for="paymentStatus">Payment status</label><select id="paymentStatus" name="paymentStatus"><option>Pending</option><option>Paid — to be verified</option><option>Verified</option></select></div>
+                  <div class="field"><label for="upiReference">UPI transaction reference</label><input id="upiReference" name="upiReference" placeholder="Enter UPI reference (if applicable)" /></div>
+                </div>
+                <p class="inline-note">UPI payments are manually verified against the clinic's UPI app or bank statement. Do not mark a payment verified until checked.</p>
+              </div>
+
+              <div class="form-actions"><button class="secondary-button" id="cancelAppointment" type="button">Cancel</button><button class="primary-button" type="submit">Create appointment</button></div>
+            </form>
+          </section>
+
+
+          <section class="panel settings-panel" id="settingsSection" hidden>
+            <div class="panel-heading">
+              <div><h2>Clinic settings</h2><p>Manage the doctors available for appointment allocation.</p></div>
+              <span class="step-label">CLINIC ADMIN</span>
+            </div>
+            <div class="settings-content">
+              <div class="settings-intro settings-intro-row">
+                <div>
+                  <h3>Doctors & specialities</h3>
+                  <p>Add doctors, update their speciality and consultation fee, or deactivate profiles when they are no longer practising at this clinic. Existing appointment records will be retained.</p>
+                </div>
+                <button class="primary-button" id="showDoctorForm" type="button">+ Add new doctor</button>
+              </div>
+              <form id="doctorForm" class="doctor-form" hidden>
+                <input type="hidden" id="doctorEditId" />
+                <div class="form-grid">
+                  <div class="field"><label for="doctorName">Doctor name <b>*</b></label><input id="doctorName" placeholder="e.g. Dr. Ananya Rao" required /></div>
+                  <div class="field"><label for="doctorSpeciality">Speciality <b>*</b></label><input id="doctorSpeciality" placeholder="e.g. Dermatologist" required /></div>
+                  <div class="field"><label for="doctorFee">Consultation fee (₹)</label><input id="doctorFee" type="number" min="0" step="1" placeholder="e.g. 500" /></div>
+                  <div class="field"><label for="doctorPhone">Doctor WhatsApp / phone</label><input id="doctorPhone" type="tel" placeholder="Optional, for future notifications" /></div>
+                </div>
+                <div class="form-actions settings-actions"><button class="secondary-button" id="cancelDoctorEdit" type="button">Clear</button><button class="primary-button" id="saveDoctorButton" type="submit">Add doctor</button></div>
+              </form>
+              <div class="table-wrap">
+                <table class="doctors-table">
+                  <thead><tr><th>Doctor</th><th>Speciality</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="doctorsTable"></tbody>
+                </table>
+              </div>
+              <p class="inline-note">Only active doctors appear in the New Appointment allocation list. Deactivated doctors remain visible in historical appointment records.</p>
+            </div>
+          </section>
+
+          <section class="panel confirmation-panel" id="confirmationSection" hidden>
+            <div class="success-mark">✓</div>
+            <h2>Appointment created</h2>
+            <p class="muted">The appointment has been added to this demo session. Today's appointments enter the doctor's waiting queue automatically.</p>
+            <div class="appointment-summary">
+              <div><small>APPOINTMENT ID</small><strong id="createdAppointmentId">—</strong></div>
+              <div><small>PATIENT</small><strong id="createdPatientName">—</strong></div>
+              <div><small>ASSIGNED DOCTOR</small><strong id="createdDoctor">—</strong></div>
+              <div><small>APPOINTMENT DATE</small><strong id="createdDate">—</strong></div>
+              <div><small>REGISTERED AT</small><strong id="createdTime">—</strong></div>
+              <div><small>CONSULTATION TIME</small><strong id="createdConsultationTime">—</strong></div>
+              <div><small>ESTIMATED DURATION</small><strong id="createdDuration">5 minutes</strong></div>
+            </div>
+            <div class="confirmation-actions">
+              <button class="secondary-button" id="printFormButton" type="button">▣ Print consultation form</button>
+              <button class="secondary-button" id="openWhatsAppButton" type="button">↗ WhatsApp notification</button>
+              <a class="primary-button" id="doneButton" href="appointments.html">Back to appointments</a>
+            </div>
+            <div class="whatsapp-box" id="whatsappBox" hidden>
+              <h3>WhatsApp notification</h3>
+              <p>Choose who should receive the appointment notification.</p>
+              <div class="recipient-options">
+                <label><input type="radio" name="recipient" value="patient" checked /> Patient</label>
+                <label><input type="radio" name="recipient" value="doctor" /> Assigned doctor</label>
+                <label><input type="radio" name="recipient" value="both" /> Both</label>
+              </div>
+              <button class="primary-button" id="triggerWhatsApp" type="button">Submit notification</button>
+              <small id="whatsappStatus" class="inline-note">Demo button only — WhatsApp delivery will be connected later.</small>
+            </div>
+          </section>
+        </div>
+      </section>
+    </section>
+    <footer class="footer">ClinicDesk · Clinic operations, made simpler</footer>
+  </main>
+
+  <section class="print-sheet" id="printSheet" aria-hidden="true"></section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
