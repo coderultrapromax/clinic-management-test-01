@@ -62,6 +62,23 @@
             <article class="stat-card"><span>Consultation collection</span><strong id="collectionTotal">₹0</strong><small>Recorded payments today</small></article>
           </div>
 
+
+          <section class="panel queue-panel" id="doctorQueueSection">
+            <div class="panel-heading">
+              <div><h2>Live doctor queue</h2><p>Today's checked-in appointments · estimated consultation time: 5 minutes</p></div>
+              <span class="step-label" id="queueUpdatedAt">LIVE QUEUE</span>
+            </div>
+            <div class="queue-summary" id="queueSummary">
+              <div class="queue-summary-card"><span>Waiting</span><strong id="queueWaitingCount">0</strong></div>
+              <div class="queue-summary-card"><span>In consultation</span><strong id="queueConsultingCount">0</strong></div>
+              <div class="queue-summary-card"><span>Completed</span><strong id="queueCompletedCount">0</strong></div>
+            </div>
+            <div class="doctor-queues" id="doctorQueues">
+              <p class="queue-empty">Doctor queues will appear here when appointments are registered.</p>
+            </div>
+            <p class="inline-note queue-note">Estimates are indicative only. Queue order is based on registration time and can be adjusted by the receptionist. Future-dated appointments are not included.</p>
+          </section>
+
           <section class="panel appointment-panel" id="appointmentSection">
             <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><button class="text-button" id="panelNewAppointment" type="button">＋ Add appointment</button></div>
             <div class="table-wrap">
@@ -152,7 +169,7 @@
           <section class="panel confirmation-panel" id="confirmationSection" hidden>
             <div class="success-mark">✓</div>
             <h2>Appointment created</h2>
-            <p class="muted">The appointment has been added to this demo session.</p>
+            <p class="muted">The appointment has been added to this demo session. Today's appointments enter the doctor's waiting queue automatically.</p>
             <div class="appointment-summary">
               <div><small>APPOINTMENT ID</small><strong id="createdAppointmentId">—</strong></div>
               <div><small>PATIENT</small><strong id="createdPatientName">—</strong></div>
