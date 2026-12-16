@@ -54,7 +54,7 @@ function saveDemoState() {
 }
 function currentPage() {
   const route = (location.hash || "#overview").slice(1).toLowerCase();
-  return ["overview", "new-appointment", "appointments", "settings"].includes(route) ? route : "overview";
+  return ["overview", "new-appointment", "appointments", "follow-ups", "settings"].includes(route) ? route : "overview";
 }
 function setActivePageNavigation(page) {
   document.querySelectorAll("[data-page]").forEach(link => link.classList.toggle("active", link.dataset.page === page));
@@ -94,12 +94,14 @@ function configurePageView() {
   const newAppt = page === "new-appointment";
   const appts = page === "appointments";
   const settings = page === "settings";
+  const followups = page === "follow-ups";
   const heading = document.querySelector(".topbar h1");
-  if (heading) heading.textContent = overview ? "Reception overview" : newAppt ? "New appointment" : appts ? "Appointments" : "Clinic settings";
+  if (heading) heading.textContent = overview ? "Reception overview" : newAppt ? "New appointment" : appts ? "Appointments" : followups ? "Follow-up management" : "Clinic settings";
   document.querySelector(".welcome-row").hidden = !overview;
   document.querySelector(".stats-grid").hidden = !overview;
   $("doctorQueueSection").hidden = !overview;
   $("appointmentSection").hidden = !appts;
+  $("followUpsSection").hidden = !followups;
   newAppointmentSection.hidden = !newAppt;
   confirmationSection.hidden = true;
   $("settingsSection").hidden = !settings;
@@ -110,6 +112,7 @@ function configurePageView() {
   renderAppointments();
   if (newAppt) { setLocalAppointmentDate(false); updateConsultationTimeControl(); }
   if (settings) renderDoctors();
+  if (followups) renderFollowUps();
 }
 loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -180,7 +183,7 @@ function showOverview() { if (currentPage() === "overview") configurePageView();
 // Explicit receptionist navigation handlers. Keep navigation reliable for both
 // anchor links and buttons, including when the current hash is already selected.
 function navigateReceptionistPage(page) {
-  if (!["overview", "new-appointment", "appointments", "settings"].includes(page)) return;
+  if (!["overview", "new-appointment", "appointments", "follow-ups", "settings"].includes(page)) return;
   if (location.hash !== `#${page}`) location.hash = page;
   configurePageView();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -447,11 +450,42 @@ function renderAppointments() {
   const total = todaysAppointments.filter(a => a.paymentStatus === "Verified").reduce((sum,a) => sum + Number(a.fee || 0), 0);
   $("collectionTotal").textContent = money(total);
   renderDoctorQueues();
+  if (currentPage() === "follow-ups") renderFollowUps();
   document.querySelectorAll(".view-appointment").forEach(button => button.addEventListener("click", () => {
     currentAppointment = appointments.find(a => a.id === button.dataset.id);
     showConfirmationForCurrent();
   }));
 }
+function getFollowUpItems() {
+  return appointments.filter(a => a.clinicalRecord && a.clinicalRecord.followUpDate).map(a => ({
+    appointment: a,
+    date: a.clinicalRecord.followUpDate,
+    status: a.followUpStatus || "Pending"
+  })).sort((a,b) => a.date.localeCompare(b.date));
+}
+function renderFollowUps() {
+  const tbody = $("followupsTable");
+  if (!tbody) return;
+  const items = getFollowUpItems();
+  const today = localDateInputValue();
+  const plusSeven = new Date(); plusSeven.setDate(plusSeven.getDate()+7);
+  const end = localDateInputValue(plusSeven);
+  $("followupUpcomingCount").textContent = items.filter(x => x.date > today && x.date <= end && !["Completed"].includes(x.status)).length;
+  $("followupTodayCount").textContent = items.filter(x => x.date === today && x.status !== "Completed").length;
+  $("followupOverdueCount").textContent = items.filter(x => x.date < today && x.status !== "Completed").length;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No follow-ups recorded yet. Doctors can add a follow-up date in their consultation record.</td></tr>'; return; }
+  tbody.innerHTML = items.map(({appointment:a,date,status}) => {
+    const msg = `Hello ${a.patientName}, this is a reminder from the clinic. Dr. ${a.doctor.replace(/^Dr\\.?\\s*/i, "")} recommended a follow-up on ${formatDate(date)}. Please contact us to confirm a suitable appointment time.`;
+    const phone = String(a.phone || "").replace(/[^0-9]/g, "");
+    const wa = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : "#";
+    return `<tr><td><strong>${escapeHtml(a.patientName)}</strong><br><small>${escapeHtml(a.phone)}</small></td><td>${escapeHtml(a.doctor)}</td><td>${escapeHtml(formatDate(date))}</td><td>${escapeHtml(formatDate(a.appointmentDate))}</td><td><select class="followup-status" data-id="${escapeHtml(a.id)}"><option ${status==="Pending"?"selected":""}>Pending</option><option ${status==="Contacted"?"selected":""}>Contacted</option><option ${status==="Appointment booked"?"selected":""}>Appointment booked</option><option ${status==="Completed"?"selected":""}>Completed</option></select></td><td><a class="text-button" href="${wa}" target="_blank" rel="noopener" ${phone?"":"aria-disabled=\"true\""}>WhatsApp reminder</a></td></tr>`;
+  }).join("");
+  tbody.querySelectorAll(".followup-status").forEach(select => select.addEventListener("change", () => {
+    const a = appointments.find(x => x.id === select.dataset.id); if (!a) return;
+    a.followUpStatus = select.value; a.followUpStatusUpdatedAt = new Date().toISOString(); saveDemoState(); renderFollowUps();
+  }));
+}
+
 function renderReceptionClinicalFeedback(appointment) {
   const wrap = $("receptionClinicalFeedback");
   const content = $("receptionClinicalFeedbackContent");
@@ -813,6 +847,7 @@ window.setInterval(() => {
     refreshScheduledAppointments();
     if (currentPage() === "appointments") renderAppointments();
     else if (currentPage() === "overview") renderDoctorQueues();
+    else if (currentPage() === "follow-ups") renderFollowUps();
     if (currentPage() === "new-appointment") updateRegistrationClock();
     saveDemoState();
   }
