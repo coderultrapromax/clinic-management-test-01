@@ -17,15 +17,16 @@
       <div class="login-icon" aria-hidden="true">↗</div>
       <h1 id="login-title">Welcome back</h1>
       <p class="subtitle">Sign in to your clinic workspace</p>
-      <form class="login-form" id="loginForm">
+      <form class="login-form" id="loginForm" autocomplete="off">
         <label for="username">Username</label>
-        <input id="username" name="username" type="text" placeholder="Enter username" autocomplete="username" required />
+        <input id="username" name="username" type="text" placeholder="Enter username" autocomplete="off" autocapitalize="off" spellcheck="false" required />
         <div class="password-heading"><label for="password">Password</label></div>
-        <input id="password" name="password" type="password" placeholder="Enter password" autocomplete="current-password" required />
+        <input id="password" name="password" type="password" placeholder="Enter password" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+        <label class="show-password-option"><input id="showPassword" type="checkbox" /> Show password</label>
         <p class="form-message" id="formMessage" role="alert"></p>
         <button class="primary-button sign-in-button" type="submit">Sign in</button>
       </form>
-      <p class="access-note">Demo access for the ClinicDesk prototype.</p>
+      <p class="access-note">Reception: <strong>admin / pass</strong> · Super Admin: <strong>superadmin / superpass</strong><br>Doctor demo logins: <strong>dra / dra123</strong>, <strong>drb / drb123</strong>, <strong>drc / drc123</strong></p>
     </section>
 
     <section class="app-shell" id="workspaceView" hidden>
@@ -83,8 +84,8 @@
             <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><a class="text-button" id="panelNewAppointment" href="#new-appointment">＋ Add appointment</a></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th>Queue status</th><th></th></tr></thead>
-                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="9">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
+                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th>Queue status</th><th>Doctor feedback</th><th></th></tr></thead>
+                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="10">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
               </table>
             </div>
           </section>
@@ -94,16 +95,16 @@
               <div><a class="back-button" id="backToOverview" href="#overview">← Back to overview</a><h2>New appointment</h2><p>Register a walk-in or a patient who called the clinic.</p></div>
               <span class="step-label">RECEPTION DESK</span>
             </div>
-            <form id="appointmentForm">
+            <form id="appointmentForm" autocomplete="off">
               <div class="form-section">
                 <h3>Patient details</h3>
                 <div class="form-grid">
-                  <div class="field span-2"><label for="patientName">Patient name <b>*</b></label><input id="patientName" name="patientName" placeholder="Enter full name" required /></div>
-                  <div class="field"><label for="phone">Phone number <b>*</b></label><input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" pattern="[0-9+() -]{8,16}" required /></div>
+                  <div class="field span-2"><label for="patientName">Patient name <b>*</b></label><input id="patientName" name="patientName" placeholder="Enter full name" autocomplete="off" autocapitalize="words" spellcheck="false" required /></div>
+                  <div class="field"><label for="phone">Phone number <b>*</b></label><input id="phone" name="phone" type="tel" autocomplete="off" inputmode="numeric" placeholder="10-digit mobile number" pattern="[0-9+() -]{8,16}" required /></div>
                   <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="0" max="120" placeholder="e.g. 32" /></div>
                   <div class="field"><label for="height">Height (cm)</label><input id="height" name="height" type="number" min="0" max="250" step="0.1" placeholder="e.g. 168" /></div>
                   <div class="field"><label for="weight">Weight (kg)</label><input id="weight" name="weight" type="number" min="0" max="500" step="0.1" placeholder="e.g. 64" /></div>
-                  <div class="field"><label for="bp">Blood pressure (mmHg)</label><input id="bp" name="bp" placeholder="e.g. 120/80" /></div>
+                  <div class="field"><label for="bp">Blood pressure (mmHg)</label><input id="bp" name="bp" placeholder="e.g. 120/80" autocomplete="off" /></div>
                 </div>
               </div>
 
@@ -137,7 +138,7 @@
                   <div class="field"><label for="fee">Consultation fee (₹)</label><input id="fee" name="fee" type="number" min="0" step="1" placeholder="e.g. 500" /></div>
                   <div class="field"><label for="paymentMode">Payment mode <b>*</b></label><select id="paymentMode" name="paymentMode" required><option value="">Select payment mode</option><option>UPI</option><option>Cash</option><option>Card</option><option>Pay later</option></select></div>
                   <div class="field"><label for="paymentStatus">Payment status</label><select id="paymentStatus" name="paymentStatus"><option>Pending</option><option>Paid — to be verified</option><option>Verified</option></select></div>
-                  <div class="field"><label for="upiReference">UPI transaction reference</label><input id="upiReference" name="upiReference" placeholder="Enter UPI reference (if applicable)" /></div>
+                  <div class="field"><label for="upiReference">UPI transaction reference</label><input id="upiReference" name="upiReference" placeholder="Enter UPI reference (if applicable)" autocomplete="off" /></div>
                 </div>
                 <p class="inline-note">UPI payments are manually verified against the clinic's UPI app or bank statement. Do not mark a payment verified until checked.</p>
               </div>
@@ -160,19 +161,19 @@
                 </div>
                 <button class="primary-button" id="showDoctorForm" type="button">+ Add new doctor</button>
               </div>
-              <form id="doctorForm" class="doctor-form" hidden>
+              <form id="doctorForm" class="doctor-form" autocomplete="off" hidden>
                 <input type="hidden" id="doctorEditId" />
                 <div class="form-grid">
                   <div class="field"><label for="doctorName">Doctor name <b>*</b></label><input id="doctorName" placeholder="e.g. Dr. Ananya Rao" required /></div>
                   <div class="field"><label for="doctorSpeciality">Speciality <b>*</b></label><input id="doctorSpeciality" placeholder="e.g. Dermatologist" required /></div>
                   <div class="field"><label for="doctorFee">Consultation fee (₹)</label><input id="doctorFee" type="number" min="0" step="1" placeholder="e.g. 500" /></div>
-                  <div class="field"><label for="doctorPhone">Doctor WhatsApp / phone</label><input id="doctorPhone" type="tel" placeholder="Optional, for future notifications" /></div>
+                  <div class="field"><label for="doctorPhone">Doctor WhatsApp / phone</label><input id="doctorPhone" type="tel" autocomplete="off" placeholder="Optional, for future notifications" /></div>
                 </div>
                 <div class="form-actions settings-actions"><button class="secondary-button" id="cancelDoctorEdit" type="button">Clear</button><button class="primary-button" id="saveDoctorButton" type="submit">Add doctor</button></div>
               </form>
               <div class="table-wrap">
                 <table class="doctors-table">
-                  <thead><tr><th>Doctor</th><th>Speciality</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead>
+                  <thead><tr><th>Doctor</th><th>Speciality</th><th>Consultation fee</th><th>Portal login</th><th>Status</th><th>Actions</th></tr></thead>
                   <tbody id="doctorsTable"></tbody>
                 </table>
               </div>
@@ -193,6 +194,10 @@
               <div><small>CONSULTATION TIME</small><strong id="createdConsultationTime">—</strong></div>
               <div><small>CONSULTATION DURATION</small><strong id="createdDuration">5 minutes</strong></div>
             </div>
+            <section class="clinical-feedback-panel" id="receptionClinicalFeedback" hidden>
+              <h3>Doctor's consultation record</h3>
+              <div class="clinical-feedback-grid" id="receptionClinicalFeedbackContent"></div>
+            </section>
             <div class="confirmation-actions">
               <button class="secondary-button" id="printFormButton" type="button">▣ Print consultation form</button>
               <button class="secondary-button" id="openWhatsAppButton" type="button">↗ WhatsApp notification</button>
@@ -209,6 +214,36 @@
               <button class="primary-button" id="triggerWhatsApp" type="button">Submit notification</button>
               <small id="whatsappStatus" class="inline-note">Demo button only — WhatsApp delivery will be connected later.</small>
             </div>
+          </section>
+        </div>
+      </section>
+    </section>
+
+    <section class="doctor-workspace" id="doctorWorkspace" hidden>
+      <aside class="sidebar doctor-sidebar">
+        <div class="sidebar-brand"><div class="brand-mark">C</div><strong>ClinicDesk</strong></div>
+        <div class="clinic-label">DOCTOR PORTAL</div>
+        <nav class="nav"><span class="nav-item active"><span>▤</span> My appointments</span></nav>
+        <div class="sidebar-bottom"><div class="user-avatar" id="doctorAvatar">D</div><div><strong id="doctorSignedInName">Doctor</strong><small>Doctor workspace</small></div><button class="logout-button" id="doctorLogoutButton" type="button" title="Sign out">↪</button></div>
+      </aside>
+      <section class="main-area">
+        <header class="topbar"><div><p class="eyebrow" id="doctorDateLabel">—</p><h1>Doctor dashboard</h1></div><span class="step-label">DOCTOR PORTAL</span></header>
+        <div class="content">
+          <div class="welcome-row"><div><h2 id="doctorWelcome">Welcome</h2><p>Review assigned appointments and record consultation feedback.</p></div></div>
+          <section class="panel doctor-appointments-panel"><div class="panel-heading"><div><h2>My appointments</h2><p>Includes today's and previous appointments assigned to you.</p></div></div><div class="doctor-appointment-list" id="doctorAppointmentList"><p class="queue-empty">No appointments assigned yet.</p></div></section>
+          <section class="panel doctor-record-panel" id="doctorRecordPanel" hidden>
+            <div class="panel-heading"><div><h2>Consultation record</h2><p id="doctorRecordSubtitle">Patient details and clinical feedback.</p></div><span class="step-label" id="doctorRecordStatus">RECORD</span></div>
+            <div class="doctor-patient-context" id="doctorPatientContext"></div>
+            <form id="doctorFeedbackForm" autocomplete="off">
+              <input type="hidden" id="doctorRecordAppointmentId" />
+              <div class="form-section"><div class="form-grid">
+                <div class="field span-2"><label for="doctorDiagnosis">Diagnosis</label><textarea id="doctorDiagnosis" rows="2" placeholder="Enter clinical diagnosis" autocomplete="off" spellcheck="false"></textarea></div>
+                <div class="field span-2"><label for="doctorNotes">Consultation notes</label><textarea id="doctorNotes" rows="4" placeholder="Clinical observations and consultation notes" autocomplete="off" spellcheck="false"></textarea></div>
+                <div class="field span-2"><label for="doctorTreatment">Treatment / prescription notes</label><textarea id="doctorTreatment" rows="3" placeholder="Treatment plan or prescription notes" autocomplete="off" spellcheck="false"></textarea></div>
+                <div class="field"><label for="doctorFollowUp">Follow-up date</label><input id="doctorFollowUp" type="date" /></div>
+              </div></div>
+              <div class="form-actions"><button class="secondary-button" type="button" id="closeDoctorRecord">Close</button><button class="primary-button" type="submit">Save consultation record</button></div>
+            </form>
           </section>
         </div>
       </section>
