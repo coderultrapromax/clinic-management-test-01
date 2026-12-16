@@ -54,11 +54,12 @@ function saveDemoState() {
 }
 function currentPage() {
   const route = (location.hash || "#overview").slice(1).toLowerCase();
-  return ["overview", "new-appointment", "appointments", "follow-ups", "settings"].includes(route) ? route : "overview";
+  return ["overview", "new-appointment", "appointments", "follow-ups", "settings", "fees"].includes(route) ? route : "overview";
 }
 function setActivePageNavigation(page) {
   document.querySelectorAll("[data-page]").forEach(link => link.classList.toggle("active", link.dataset.page === page));
   $("navSettings").classList.toggle("active", page === "settings");
+  $("navFees").classList.toggle("active", page === "fees");
 }
 function configurePageView() {
   const role = sessionStorage.getItem("clinicdeskDemoRole");
@@ -95,8 +96,9 @@ function configurePageView() {
   const appts = page === "appointments";
   const settings = page === "settings";
   const followups = page === "follow-ups";
+  const fees = page === "fees";
   const heading = document.querySelector(".topbar h1");
-  if (heading) heading.textContent = overview ? "Reception overview" : newAppt ? "New appointment" : appts ? "Appointments" : followups ? "Follow-up management" : "Clinic settings";
+  if (heading) heading.textContent = overview ? "Reception overview" : newAppt ? "New appointment" : appts ? "Appointments" : followups ? "Follow-up management" : fees ? "Fee Summary Dashboard" : "Clinic settings";
   document.querySelector(".welcome-row").hidden = !overview;
   document.querySelector(".stats-grid").hidden = !overview;
   $("doctorQueueSection").hidden = !overview;
@@ -105,6 +107,7 @@ function configurePageView() {
   newAppointmentSection.hidden = !newAppt;
   confirmationSection.hidden = true;
   $("settingsSection").hidden = !settings;
+  $("feeDashboardSection").hidden = !fees;
   $("topNewAppointment").hidden = !overview;
   setActivePageNavigation(page);
   updateCurrentDateLabel();
@@ -113,6 +116,7 @@ function configurePageView() {
   if (newAppt) { setLocalAppointmentDate(false); updateConsultationTimeControl(); }
   if (settings) renderDoctors();
   if (followups) renderFollowUps();
+  if (fees) renderFeeDashboard();
 }
 loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -183,7 +187,7 @@ function showOverview() { if (currentPage() === "overview") configurePageView();
 // Explicit receptionist navigation handlers. Keep navigation reliable for both
 // anchor links and buttons, including when the current hash is already selected.
 function navigateReceptionistPage(page) {
-  if (!["overview", "new-appointment", "appointments", "follow-ups", "settings"].includes(page)) return;
+  if (!["overview", "new-appointment", "appointments", "follow-ups", "settings", "fees"].includes(page)) return;
   if (location.hash !== `#${page}`) location.hash = page;
   configurePageView();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -429,9 +433,144 @@ function handleQueueAction(action, appointmentId) {
   showToast(action === "admit" ? "Patient admitted early. Scheduled time retained." : action === "start" ? "Consultation started." : action === "complete" ? "Consultation completed." : "Patient marked as no-show.");
 }
 
+
+// Fee Summary Dashboard: all figures are derived from verified appointment payments.
+const FEE_CLINIC_NAME = localStorage.getItem("clinicdeskClinicName") || "ClinicDesk"; // Uses the clinic profile name when one is saved.
+const feePeriod = $("feePeriod");
+function feePaymentDate(a) {
+  const stamp = a.paymentVerifiedAt || a.createdAt;
+  if (!stamp) return "";
+  const d = new Date(stamp);
+  return Number.isNaN(d.getTime()) ? "" : localDateInputValue(d);
+}
+function getVerifiedPayments() {
+  return appointments.filter(a => a.paymentStatus === "Verified" && Number(a.fee || 0) > 0 && feePaymentDate(a));
+}
+function feeDateLabel(value, mode) {
+  if (mode === "year") return value;
+  if (mode === "quarter") return `Q${value.slice(-1)} ${value.slice(0,4)}`;
+  if (mode === "month") return new Date(`${value}-01T00:00:00`).toLocaleDateString("en-IN", {month:"long", year:"numeric"});
+  if (mode === "week") return `Week of ${formatDate(value)}`;
+  return formatDate(value);
+}
+function getFeePeriodSelection() {
+  const mode = feePeriod.value;
+  const now = new Date();
+  const year = Number($("feeYear").value || now.getFullYear());
+  if (mode === "lifetime") return {mode, start:"", end:"", label:"Lifetime"};
+  if (mode === "year") return {mode, start:`${year}-01-01`, end:`${year}-12-31`, label:`Calendar year ${year}`};
+  if (mode === "quarter") {
+    const q = Number($("feeQuarter").value || Math.floor(now.getMonth()/3)+1);
+    const firstMonth = (q-1)*3;
+    const start = new Date(year, firstMonth, 1), end = new Date(year, firstMonth+3, 0);
+    return {mode:"month", groupMode:"month", start:localDateInputValue(start), end:localDateInputValue(end), label:`Q${q} ${year}`, quarter:true};
+  }
+  if (mode === "month") {
+    const value = $("feeMonth").value || `${year}-${String(now.getMonth()+1).padStart(2,"0")}`;
+    const [y,m] = value.split("-").map(Number);
+    return {mode:"day", groupMode:"day", start:`${value}-01`, end:localDateInputValue(new Date(y,m,0)), label:feeDateLabel(value,"month")};
+  }
+  if (mode === "week") {
+    const chosen = $("feeDate").value || localDateInputValue();
+    const d = new Date(`${chosen}T00:00:00`); const weekday = (d.getDay()+6)%7;
+    d.setDate(d.getDate()-weekday); const end = new Date(d); end.setDate(end.getDate()+6);
+    return {mode:"day", groupMode:"day", start:localDateInputValue(d), end:localDateInputValue(end), label:`Week ${formatDate(localDateInputValue(d))} – ${formatDate(localDateInputValue(end))}`};
+  }
+  if (mode === "day") { const d = $("feeDate").value || localDateInputValue(); return {mode, start:d, end:d, label:formatDate(d)}; }
+  const start = $("feeStartDate").value, end = $("feeEndDate").value;
+  return {mode, start, end, label:start && end ? `${formatDate(start)} – ${formatDate(end)}` : "Choose a start and end date"};
+}
+function feeGroupKey(date, mode) {
+  if (mode === "year") return date.slice(0,4);
+  if (mode === "quarter") return `${date.slice(0,4)}-Q${Math.floor((Number(date.slice(5,7))-1)/3)+1}`;
+  if (mode === "month") return date.slice(0,7);
+  return date;
+}
+function feeGroupLabel(key, mode) {
+  if (mode === "year") return key;
+  if (mode === "quarter") return `${key.slice(0,4)} ${key.slice(5)}`;
+  if (mode === "month") return feeDateLabel(key,"month");
+  return formatDate(key);
+}
+function renderFeeDashboard() {
+  if (!$ ("feeDashboardSection")) return;
+  const all = getVerifiedPayments();
+  const selection = getFeePeriodSelection();
+  const inRange = all.filter(a => !selection.start || (feePaymentDate(a) >= selection.start && feePaymentDate(a) <= selection.end));
+  const total = rows => rows.reduce((sum,a) => sum + Number(a.fee || 0), 0);
+  const lifetime = total(all), selected = total(inRange);
+  $("feeLifetimeTotal").textContent = money(lifetime);
+  $("feeSelectedTotal").textContent = money(selected);
+  $("feePaidCount").textContent = inRange.length.toLocaleString("en-IN");
+  $("feeAverage").textContent = money(inRange.length ? Math.round(selected/inRange.length) : 0);
+  $("feeSelectedLabel").textContent = selection.label;
+  $("feePeriodCaption").textContent = `Showing ${selection.label.toLowerCase()} · ${inRange.length} verified payment${inRange.length===1?"":"s"}.`;
+  const mode = feePeriod.value === "lifetime" ? "month" : feePeriod.value === "quarter" ? "month" : ["month","week"].includes(feePeriod.value) ? "day" : feePeriod.value;
+  const grouped = new Map();
+  inRange.forEach(a => {
+    const date = feePaymentDate(a), key = feeGroupKey(date, mode);
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(a);
+  });
+  const groups = [...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  $("feeChartTitle").textContent = feePeriod.value === "lifetime" ? "Collection by month" : `Collection by ${feePeriod.value}`;
+  const max = Math.max(1, ...groups.map(([,rows])=>total(rows)));
+  $("feeChart").innerHTML = groups.length ? groups.map(([key,rows]) => `<div class="fee-bar-row"><span>${escapeHtml(feeGroupLabel(key,mode))}</span><div class="fee-bar-track"><div class="fee-bar-fill" style="width:${Math.max(2,total(rows)/max*100)}%"></div></div><strong>${money(total(rows))}</strong></div>`).join("") : '<p class="fee-empty">No verified collections for this period.</p>';
+  $("feeBreakdownSubtitle").textContent = `Grouped by ${mode} · ${selection.label}`;
+  $("feeBreakdownTable").innerHTML = groups.length ? groups.map(([key,rows]) => {
+    const sumMode = name => total(rows.filter(a => String(a.paymentMode||"").toLowerCase()===name));
+    const other = total(rows.filter(a => !["upi","cash"].includes(String(a.paymentMode||"").toLowerCase())));
+    return `<tr><td><strong>${escapeHtml(feeGroupLabel(key,mode))}</strong></td><td>${rows.length}</td><td>${money(sumMode("upi"))}</td><td>${money(sumMode("cash"))}</td><td>${money(other)}</td><td><strong>${money(total(rows))}</strong></td></tr>`;
+  }).join("") : '<tr class="empty-row"><td colspan="6">No verified payments found.</td></tr>';
+  const sorted = [...inRange].sort((a,b)=>feePaymentDate(b).localeCompare(feePaymentDate(a)));
+  $("feeTransactionCount").textContent = `${sorted.length} TRANSACTION${sorted.length===1?"":"S"}`;
+  $("feeTransactionsTable").innerHTML = sorted.length ? sorted.map(a => `<tr><td><strong>${escapeHtml(a.id)}</strong></td><td>${escapeHtml(a.patientName||"")}</td><td>${escapeHtml(a.doctor||"")}</td><td>${escapeHtml(formatDate(feePaymentDate(a)))}</td><td>${escapeHtml(a.paymentMode||"")}</td><td>${escapeHtml(a.upiReference||"—")}</td><td><strong>${money(a.fee)}</strong></td></tr>`).join("") : '<tr class="empty-row"><td colspan="7">No verified payments found.</td></tr>';
+}
+function updateFeeFilterControls() {
+  const mode = feePeriod.value;
+  $("feeYearWrap").hidden = !["year","quarter"].includes(mode);
+  $("feeQuarterWrap").hidden = mode !== "quarter";
+  $("feeMonthWrap").hidden = mode !== "month";
+  $("feeDateWrap").hidden = !["week","day"].includes(mode);
+  $("feeCustomWrap").hidden = mode !== "custom";
+  $("feeCustomEndWrap").hidden = mode !== "custom";
+  renderFeeDashboard();
+}
+function exportFeeDashboard() {
+  const all = getVerifiedPayments(), selection = getFeePeriodSelection();
+  if (selection.mode === "custom" && (!selection.start || !selection.end || selection.start > selection.end)) { showToast("Choose a valid custom date range."); return; }
+  const rows = all.filter(a => !selection.start || (feePaymentDate(a)>=selection.start && feePaymentDate(a)<=selection.end));
+  if (!window.XLSX) { showToast("Excel export library is unavailable. Check your internet connection and try again."); return; }
+  const wb = XLSX.utils.book_new();
+  const summary = [["Clinic",FEE_CLINIC_NAME],["Report","Fee Collection"],["Reporting period",selection.label],["Generated at",new Date().toLocaleString("en-IN")],["Lifetime collection",all.reduce((s,a)=>s+Number(a.fee||0),0)],["Selected period collection",rows.reduce((s,a)=>s+Number(a.fee||0),0)],["Verified transactions",rows.length],["Average collection",rows.length?Math.round(rows.reduce((s,a)=>s+Number(a.fee||0),0)/rows.length):0]];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary),"Fee Summary");
+  const mode = feePeriod.value === "lifetime" ? "month" : feePeriod.value === "quarter" ? "month" : ["month","week"].includes(feePeriod.value) ? "day" : feePeriod.value;
+  const grouped = new Map(); rows.forEach(a=>{const k=feeGroupKey(feePaymentDate(a),mode);if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(a);});
+  const breakdown=[["Period","Transactions","UPI","Cash","Card / Other","Total"]];
+  [...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,list])=>{const sum=x=>list.filter(a=>String(a.paymentMode||"").toLowerCase()===x).reduce((s,a)=>s+Number(a.fee||0),0);const other=list.filter(a=>!["upi","cash"].includes(String(a.paymentMode||"").toLowerCase())).reduce((s,a)=>s+Number(a.fee||0),0);breakdown.push([feeGroupLabel(k,mode),list.length,sum("upi"),sum("cash"),other,list.reduce((s,a)=>s+Number(a.fee||0),0)]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(breakdown),"Collection Breakdown");
+  const tx=[["Appointment ID","Patient","Phone","Doctor","Payment date","Payment mode","UPI reference","Amount","Payment status"]];
+  rows.forEach(a=>tx.push([a.id,a.patientName,a.phone,a.doctor,feePaymentDate(a),a.paymentMode,a.upiReference||"",Number(a.fee||0),a.paymentStatus]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(tx),"Transaction Register");
+  const now=new Date(), pad=n=>String(n).padStart(2,"0"), date=`${pad(now.getDate())}-${pad(now.getMonth()+1)}-${now.getFullYear()}`, time=`${pad(now.getHours())}${pad(now.getMinutes())}`, month=now.toLocaleDateString("en-IN",{month:"long"}), clinic=FEE_CLINIC_NAME.replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
+  XLSX.writeFile(wb,`${clinic}_Fee_Collection_${date}_${time}_${month}_${now.getFullYear()}.xlsx`);
+}
+$("openFeeDashboard").addEventListener("click",()=>navigateReceptionistPage("fees"));
+$("navFees").addEventListener("click",()=>navigateReceptionistPage("fees"));
+$("backFromFees").addEventListener("click",event=>{event.preventDefault();navigateReceptionistPage("overview");});
+feePeriod.addEventListener("change",updateFeeFilterControls);
+["feeYear","feeQuarter","feeMonth","feeDate","feeStartDate","feeEndDate"].forEach(id=>$(id).addEventListener("change",renderFeeDashboard));
+$("applyFeeFilters").addEventListener("click",()=>{const s=getFeePeriodSelection();if(s.mode==="custom"&&(!s.start||!s.end||s.start>s.end)){showToast("Choose a valid custom date range.");return;}renderFeeDashboard();});
+$("exportFeeDashboard").addEventListener("click",exportFeeDashboard);
+const yearOptions = [...new Set([new Date().getFullYear(), ...appointments.map(a=>{const d=new Date(a.createdAt);return Number.isNaN(d.getTime())?null:d.getFullYear();}).filter(Boolean)])].sort((a,b)=>b-a);
+$("feeYear").innerHTML=yearOptions.map(y=>`<option value="${y}">${y}</option>`).join("");
+$("feeMonth").value=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
+$("feeDate").value=localDateInputValue();
+$("feeStartDate").value=`${new Date().getFullYear()}-01-01`;
+$("feeEndDate").value=localDateInputValue();
+
 function renderAppointments() {
-  if (!appointments.length) return;
-  appointmentsTable.innerHTML = appointments.map(a => `
+  if (!appointments.length) { appointmentsTable.innerHTML = '<tr class="empty-row"><td colspan="10">No appointments yet. Create your first appointment to get started.</td></tr>'; } else { appointmentsTable.innerHTML = appointments.map(a => `
     <tr>
       <td><strong>${escapeHtml(a.id)}</strong></td>
       <td>${escapeHtml(a.patientName)}<br><small>${escapeHtml(a.phone)}</small></td>
@@ -443,12 +582,13 @@ function renderAppointments() {
       <td><small>${escapeHtml((a.queueStatus || "scheduled").replace("-", " "))}</small></td>
       <td><small>${a.clinicalRecord ? "Feedback available" : "Pending doctor"}</small></td>
       <td><button class="text-button view-appointment" data-id="${escapeHtml(a.id)}" type="button">View</button></td>
-    </tr>`).join("");
+    </tr>`).join(""); }
   const today = localDateInputValue();
   const todaysAppointments = appointments.filter(a => a.createdAt && localDateInputValue(new Date(a.createdAt)) === today);
   $("todayCount").textContent = todaysAppointments.length;
   const total = todaysAppointments.filter(a => a.paymentStatus === "Verified").reduce((sum,a) => sum + Number(a.fee || 0), 0);
   $("collectionTotal").textContent = money(total);
+  if (currentPage() === "fees") renderFeeDashboard();
   renderDoctorQueues();
   if (currentPage() === "follow-ups") renderFollowUps();
   document.querySelectorAll(".view-appointment").forEach(button => button.addEventListener("click", () => {
@@ -848,6 +988,7 @@ window.setInterval(() => {
     if (currentPage() === "appointments") renderAppointments();
     else if (currentPage() === "overview") renderDoctorQueues();
     else if (currentPage() === "follow-ups") renderFollowUps();
+    else if (currentPage() === "fees") renderFeeDashboard();
     if (currentPage() === "new-appointment") updateRegistrationClock();
     saveDemoState();
   }
