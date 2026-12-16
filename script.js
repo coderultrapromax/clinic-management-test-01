@@ -30,45 +30,48 @@ function saveDemoState() {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ appointments, doctors, appointmentSequence }));
 }
 function currentPage() {
-  const name = location.pathname.split("/").pop() || "index.html";
-  return name.replace(/\.html$/i, "");
+  const route = (location.hash || "#overview").slice(1).toLowerCase();
+  return ["overview", "new-appointment", "appointments", "settings"].includes(route) ? route : "overview";
 }
 function setActivePageNavigation(page) {
   document.querySelectorAll("[data-page]").forEach(link => link.classList.toggle("active", link.dataset.page === page));
+  $("navSettings").classList.toggle("active", page === "settings");
 }
 function configurePageView() {
-  const page = currentPage();
   const loggedIn = sessionStorage.getItem("clinicdeskDemoRole") === "receptionist";
-  if (page !== "index" && !loggedIn) { location.replace("index.html"); return; }
-  if (page === "index" && loggedIn) { location.replace("overview.html"); return; }
-  if (page === "index") return;
+  if (!loggedIn) {
+    loginView.hidden = false;
+    workspaceView.hidden = true;
+    document.body.classList.remove("authenticated");
+    return;
+  }
+  if (!location.hash) {
+    history.replaceState(null, "", `${location.pathname}#overview`);
+  }
+  const page = currentPage();
   loginView.hidden = true;
   workspaceView.hidden = false;
   document.body.classList.add("authenticated");
   const overview = page === "overview";
   const newAppt = page === "new-appointment";
   const appts = page === "appointments";
+  const settings = page === "settings";
   const heading = document.querySelector(".topbar h1");
-  if (heading) heading.textContent = overview ? "Reception overview" : newAppt ? "New appointment" : "Appointments";
+  if (heading) heading.textContent = overview ? "Reception overview" : newAppt ? "New appointment" : appts ? "Appointments" : "Clinic settings";
   document.querySelector(".welcome-row").hidden = !overview;
   document.querySelector(".stats-grid").hidden = !overview;
   $("doctorQueueSection").hidden = !overview;
   $("appointmentSection").hidden = !appts;
   newAppointmentSection.hidden = !newAppt;
   confirmationSection.hidden = true;
-  $("settingsSection").hidden = true;
+  $("settingsSection").hidden = !settings;
   $("topNewAppointment").hidden = !overview;
   setActivePageNavigation(page);
   updateCurrentDateLabel();
   renderDoctors();
   renderAppointments();
-  if (newAppt) { setLocalAppointmentDate(true); updateConsultationTimeControl(); }
-  if (page === "overview" && location.hash === "#settings") {
-    $("welcomeRow")?.setAttribute("hidden", "");
-    $("doctorQueueSection").hidden = true;
-    $("settingsSection").hidden = false;
-    renderDoctors();
-  }
+  if (newAppt) { setLocalAppointmentDate(false); updateConsultationTimeControl(); }
+  if (settings) renderDoctors();
 }
 
 loginForm.addEventListener("submit", (event) => {
@@ -83,7 +86,7 @@ loginForm.addEventListener("submit", (event) => {
   if (username === DEMO_USERNAME && password === DEMO_PASSWORD) {
     sessionStorage.setItem("clinicdeskDemoRole", "receptionist");
     formMessage.textContent = "";
-    location.href = "overview.html";
+    location.hash = "overview";
   } else {
     formMessage.textContent = "Incorrect username or password. Please try again.";
   }
@@ -91,7 +94,8 @@ loginForm.addEventListener("submit", (event) => {
 
 $("logoutButton").addEventListener("click", () => {
   sessionStorage.removeItem("clinicdeskDemoRole");
-  location.href = "index.html";
+  location.hash = "";
+  configurePageView();
 });
 
 function localDateInputValue(date = new Date()) {
@@ -113,8 +117,8 @@ function updateCurrentDateLabel() {
 function updateRegistrationClock() {
   $("registrationTime").value = formatTime(new Date());
 }
-function showAppointmentForm() { location.href = "new-appointment.html"; }
-function showOverview() { location.href = "overview.html"; }
+function showAppointmentForm() { if (currentPage() === "new-appointment") configurePageView(); else location.hash = "new-appointment"; window.scrollTo({ top: 0, behavior: "smooth" }); }
+function showOverview() { if (currentPage() === "overview") configurePageView(); else location.hash = "overview"; window.scrollTo({ top: 0, behavior: "smooth" }); }
 ["navNewAppointment", "topNewAppointment", "panelNewAppointment"].forEach(id => {
   const el = $(id); if (el && el.tagName === "BUTTON") el.addEventListener("click", showAppointmentForm);
 });
@@ -394,7 +398,7 @@ $("printFormButton").addEventListener("click", () => {
     <div class="print-grid">
       ${printField("Appointment ID",a.id)}${printField("Appointment date",formatDate(a.appointmentDate))}
       ${printField("Registered at",formatTime(a.createdAt))}${printField("Consultation time",a.consultationTime || "At registration / queue order")}
-      ${printField("Estimated consultation duration",`${Number(a.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`)}
+      ${printField("Consultation duration",`${Number(a.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`)}
       ${printField("Patient name",a.patientName)}${printField("Phone number",a.phone)}
       ${printField("Age",a.age ? a.age+" years" : "—")}${printField("Assigned doctor",a.doctor)}
       ${printField("Height",a.height ? a.height+" cm" : "—")}${printField("Weight",a.weight ? a.weight+" kg" : "—")}
@@ -512,15 +516,9 @@ $("doctorForm").addEventListener("submit", event => {
 });
 $("cancelDoctorEdit").addEventListener("click", closeDoctorForm);
 $("navSettings").addEventListener("click", () => {
-  if (currentPage() !== "overview") { location.href = "overview.html#settings"; return; }
-  $("welcomeRow")?.setAttribute("hidden", "");
-  $("doctorQueueSection").hidden = true;
-  $("appointmentSection").hidden = true;
-  newAppointmentSection.hidden = true;
-  confirmationSection.hidden = true;
-  $("settingsSection").hidden = false;
-  renderDoctors();
-  document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.id === "navSettings"));
+  if (currentPage() === "settings") configurePageView();
+  else location.hash = "settings";
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 // Optional same-day consultation time. Registration time remains the actual device timestamp.
 const useConsultationTime = $("useConsultationTime");
@@ -584,3 +582,4 @@ window.setInterval(() => {
 
 // Multi-page receptionist workspace bootstrap. Session state survives page navigation.
 configurePageView();
+window.addEventListener("hashchange", configurePageView);
