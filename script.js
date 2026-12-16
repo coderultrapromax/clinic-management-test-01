@@ -46,6 +46,8 @@ let doctors = Array.isArray(savedState.doctors) ? savedState.doctors : [
 doctors.forEach((doctor, index) => {
   if (!doctor.username) doctor.username = ["dra", "drb", "drc"][index] || `doctor${index + 1}`;
   if (!doctor.password) doctor.password = ["dra123", "drb123", "drc123"][index] || "clinic123";
+  if (!doctor.settings) doctor.settings = { medicineSectionEnabled: true, medicineFrequencyOptions: ["Once daily", "Twice daily", "Thrice daily", "Every 6 hours", "As needed"] };
+  if (!Array.isArray(doctor.settings.medicineFrequencyOptions) || !doctor.settings.medicineFrequencyOptions.length) doctor.settings.medicineFrequencyOptions = ["Once daily", "Twice daily", "Thrice daily", "As needed"];
 });
 function saveDemoState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ appointments, doctors, appointmentSequence }));
@@ -436,7 +438,8 @@ function renderReceptionClinicalFeedback(appointment) {
   const record = appointment?.clinicalRecord;
   wrap.hidden = !record;
   if (!record) { content.innerHTML = ""; return; }
-  const fields = [["Diagnosis", record.diagnosis], ["Consultation notes", record.notes], ["Treatment / prescription", record.treatment], ["Follow-up date", record.followUpDate ? formatDate(record.followUpDate) : "—"], ["Updated by", record.doctorName], ["Last updated", record.updatedAt ? formatTime(record.updatedAt) : "—"]];
+  const medicineText = (record.medicines || []).map(m => [m.name, m.dose, m.frequency].filter(Boolean).join(" · ")).join("\n");
+  const fields = [["Diagnosis", record.diagnosis], ["Consultation notes", record.notes], ["Treatment / prescription", record.treatment], ["Medicines", medicineText], ["Follow-up date", record.followUpDate ? formatDate(record.followUpDate) : "—"], ["Updated by", record.doctorName], ["Last updated", record.updatedAt ? formatTime(record.updatedAt) : "—"]];
   content.innerHTML = fields.map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value || "—")}</strong></div>`).join("");
 }
 function getDoctorFacingAppointmentStatus(appointment) {
@@ -480,27 +483,91 @@ function openDoctorRecord(appointmentId) {
   $("doctorNotes").value = record.notes || "";
   $("doctorTreatment").value = record.treatment || "";
   $("doctorFollowUp").value = record.followUpDate || "";
+  renderMedicineRows(record.medicines || []);
+  const doctor = doctors.find(d => d.id === doctorId);
+  const medicineEnabled = doctor?.settings?.medicineSectionEnabled !== false;
+  $("doctorMedicineSection").hidden = !medicineEnabled;
+  $("completeDoctorConsultation").disabled = appointment.queueStatus === "completed";
   $("doctorRecordPanel").hidden = false;
   $("doctorRecordPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
-$("doctorFeedbackForm").addEventListener("submit", event => {
-  event.preventDefault();
+function getMedicineRows() {
+  return [...document.querySelectorAll(".doctor-medicine-row")].map(row => ({
+    name: row.querySelector("[data-medicine-name]").value.trim(),
+    dose: row.querySelector("[data-medicine-dose]").value.trim(),
+    frequency: row.querySelector("[data-medicine-frequency]").value
+  })).filter(item => item.name || item.dose || item.frequency);
+}
+function renderMedicineRows(items = []) {
+  const doctor = doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId"));
+  const options = doctor?.settings?.medicineFrequencyOptions || ["Once daily", "Twice daily", "Thrice daily", "As needed"];
+  const rows = items.length ? items : [{ name: "", dose: "", frequency: "" }];
+  $("doctorMedicineRows").innerHTML = rows.map(item => `<div class="doctor-medicine-row">
+    <div class="field"><label>Medicine name</label><input data-medicine-name autocomplete="off" placeholder="Medicine name" value="${escapeHtml(item.name || "")}"></div>
+    <div class="field"><label>Dose</label><input data-medicine-dose autocomplete="off" placeholder="e.g. 1 tablet" value="${escapeHtml(item.dose || "")}"></div>
+    <div class="field"><label>Dosage frequency</label><select data-medicine-frequency><option value="">Select frequency</option>${options.map(option => `<option value="${escapeHtml(option)}" ${item.frequency === option ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}</select></div>
+    <button class="secondary-button remove-medicine-row" type="button" aria-label="Remove medicine">Remove</button>
+  </div>`).join("");
+  document.querySelectorAll(".remove-medicine-row").forEach(button => button.addEventListener("click", () => { button.closest(".doctor-medicine-row").remove(); if (!$("doctorMedicineRows").children.length) renderMedicineRows([]); }));
+}
+$("addMedicineRow").addEventListener("click", () => {
+  const current = getMedicineRows(); current.push({ name: "", dose: "", frequency: "" }); renderMedicineRows(current);
+});
+function saveDoctorConsultationRecord(complete = false) {
   const appointment = appointments.find(a => a.id === $("doctorRecordAppointmentId").value);
   const doctor = doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId"));
   if (!appointment || !doctor || appointment.doctorId !== doctor.id) return;
+  const existing = appointment.clinicalRecord || {};
   appointment.clinicalRecord = {
     diagnosis: $("doctorDiagnosis").value.trim(),
     notes: $("doctorNotes").value.trim(),
     treatment: $("doctorTreatment").value.trim(),
+    medicines: doctor.settings?.medicineSectionEnabled === false ? (existing.medicines || []) : getMedicineRows(),
     followUpDate: $("doctorFollowUp").value,
     doctorId: doctor.id,
     doctorName: doctor.name,
     updatedAt: new Date().toISOString()
   };
+  if (complete) {
+    appointment.queueStatus = "completed";
+    appointment.completedAt = new Date().toISOString();
+  }
   saveDemoState();
   renderDoctorPortal();
-  $("doctorRecordStatus").textContent = "SAVED";
-  showToast("Consultation record saved to this browser demo.");
+  $("doctorRecordStatus").textContent = complete ? "COMPLETED" : "SAVED";
+  $("completeDoctorConsultation").disabled = appointment.queueStatus === "completed";
+  showToast(complete ? "Consultation completed and record saved." : "Consultation record saved to this browser demo.");
+}
+$("doctorFeedbackForm").addEventListener("submit", event => { event.preventDefault(); saveDoctorConsultationRecord(false); });
+$("completeDoctorConsultation").addEventListener("click", () => saveDoctorConsultationRecord(true));
+function showDoctorView(view) {
+  const appointmentsView = view === "appointments";
+  $("doctorAppointmentsPanel").hidden = !appointmentsView;
+  $("doctorRecordPanel").hidden = true;
+  $("doctorSettingsPanel").hidden = appointmentsView;
+  $("doctorNavAppointments").classList.toggle("active", appointmentsView);
+  $("doctorNavSettings").classList.toggle("active", !appointmentsView);
+  if (!appointmentsView) loadDoctorSettingsForm();
+}
+function loadDoctorSettingsForm() {
+  const doctor = doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId"));
+  if (!doctor) return;
+  const settings = doctor.settings || {};
+  $("enableMedicineSection").checked = settings.medicineSectionEnabled !== false;
+  $("medicineFrequencyOptions").value = (settings.medicineFrequencyOptions || ["Once daily", "Twice daily", "Thrice daily", "As needed"]).join("\n");
+  $("medicineFrequencySettings").hidden = !$("enableMedicineSection").checked;
+}
+$("doctorNavAppointments").addEventListener("click", () => showDoctorView("appointments"));
+$("doctorNavSettings").addEventListener("click", () => showDoctorView("settings"));
+$("enableMedicineSection").addEventListener("change", event => { $("medicineFrequencySettings").hidden = !event.target.checked; });
+$("saveDoctorSettings").addEventListener("click", () => {
+  const doctor = doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId"));
+  if (!doctor) return;
+  const options = $("medicineFrequencyOptions").value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+  if ($("enableMedicineSection").checked && !options.length) { showToast("Add at least one dosage frequency option."); return; }
+  doctor.settings = { ...(doctor.settings || {}), medicineSectionEnabled: $("enableMedicineSection").checked, medicineFrequencyOptions: options.length ? options : ["Once daily", "As needed"] };
+  saveDemoState();
+  showToast("Doctor settings saved.");
 });
 $("closeDoctorRecord").addEventListener("click", () => { $("doctorRecordPanel").hidden = true; });
 function refreshSharedDemoState() {
