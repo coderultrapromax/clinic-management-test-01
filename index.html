@@ -33,9 +33,9 @@
         <div class="sidebar-brand"><div class="brand-mark">C</div><strong>ClinicDesk</strong></div>
         <div class="clinic-label">CLINIC WORKSPACE</div>
         <nav class="nav">
-          <button class="nav-item active" type="button"><span>▦</span> Overview</button>
-          <button class="nav-item" type="button" id="navNewAppointment"><span>＋</span> New appointment</button>
-          <button class="nav-item" type="button" id="navAppointments"><span>▤</span> Appointments</button>
+          <a class="nav-item" data-page="overview" href="overview.html"><span>▦</span> Overview</a>
+          <a class="nav-item" data-page="new-appointment" href="new-appointment.html"><span>＋</span> New appointment</a>
+          <a class="nav-item" data-page="appointments" href="appointments.html"><span>▤</span> Appointments</a>
           <button class="nav-item" type="button" id="navSettings"><span>⚙</span> Clinic settings</button>
         </nav>
         <div class="sidebar-bottom">
@@ -48,7 +48,7 @@
       <section class="main-area">
         <header class="topbar">
           <div><p class="eyebrow" id="currentDateLabel">—</p><h1>Reception overview</h1></div>
-          <button class="primary-button" id="topNewAppointment" type="button">＋ New appointment</button>
+          <a class="primary-button nav-cta" id="topNewAppointment" href="new-appointment.html">＋ New appointment</a>
         </header>
 
         <div class="content">
@@ -80,7 +80,7 @@
           </section>
 
           <section class="panel appointment-panel" id="appointmentSection">
-            <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><button class="text-button" id="panelNewAppointment" type="button">＋ Add appointment</button></div>
+            <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><a class="text-button" id="panelNewAppointment" href="new-appointment.html">＋ Add appointment</a></div>
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th>Queue status</th><th></th></tr></thead>
@@ -91,7 +91,7 @@
 
           <section class="panel form-panel" id="newAppointmentSection" hidden>
             <div class="panel-heading form-heading">
-              <div><button class="back-button" id="backToOverview" type="button">← Back to overview</button><h2>New appointment</h2><p>Register a walk-in or a patient who called the clinic.</p></div>
+              <div><a class="back-button" id="backToOverview" href="overview.html">← Back to overview</a><h2>New appointment</h2><p>Register a walk-in or a patient who called the clinic.</p></div>
               <span class="step-label">RECEPTION DESK</span>
             </div>
             <form id="appointmentForm">
@@ -115,8 +115,14 @@
                     <input id="appointmentDate" name="appointmentDate" type="date" required />
                     <label class="time-toggle" for="useConsultationTime"><input id="useConsultationTime" type="checkbox" /> Set a specific consultation time</label>
                     <div id="consultationTimeWrap" hidden>
+                      <label for="consultationTime">Consultation time</label>
                       <input id="consultationTime" name="consultationTime" type="time" aria-label="Consultation time" />
-                      <small>Leave this off to use the registration time as the queue time.</small>
+                      <small>Choose the planned time. The patient can still be admitted earlier if the doctor is free.</small>
+                    </div>
+                    <div class="field duration-field">
+                      <label for="consultationDuration">Estimated consultation duration (minutes)</label>
+                      <input id="consultationDuration" name="consultationDuration" type="number" min="1" max="180" step="1" value="5" />
+                      <small>Used to calculate the estimated waiting time.</small>
                     </div>
                   </div>
                   <div class="field"><label for="registrationTime">Registration time (device local)</label><input id="registrationTime" type="text" readonly aria-readonly="true" value="--:--" /><small>Automatically captured when the appointment is created (24-hour format).</small></div>
@@ -185,11 +191,12 @@
               <div><small>APPOINTMENT DATE</small><strong id="createdDate">—</strong></div>
               <div><small>REGISTERED AT</small><strong id="createdTime">—</strong></div>
               <div><small>CONSULTATION TIME</small><strong id="createdConsultationTime">—</strong></div>
+              <div><small>ESTIMATED DURATION</small><strong id="createdDuration">5 minutes</strong></div>
             </div>
             <div class="confirmation-actions">
               <button class="secondary-button" id="printFormButton" type="button">▣ Print consultation form</button>
               <button class="secondary-button" id="openWhatsAppButton" type="button">↗ WhatsApp notification</button>
-              <button class="primary-button" id="doneButton" type="button">Back to appointments</button>
+              <a class="primary-button" id="doneButton" href="appointments.html">Back to appointments</a>
             </div>
             <div class="whatsapp-box" id="whatsappBox" hidden>
               <h3>WhatsApp notification</h3>
