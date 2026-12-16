@@ -177,11 +177,32 @@ function updateRegistrationClock() {
 }
 function showAppointmentForm() { if (currentPage() === "new-appointment") configurePageView(); else location.hash = "new-appointment"; window.scrollTo({ top: 0, behavior: "smooth" }); }
 function showOverview() { if (currentPage() === "overview") configurePageView(); else location.hash = "overview"; window.scrollTo({ top: 0, behavior: "smooth" }); }
-["navNewAppointment", "topNewAppointment", "panelNewAppointment"].forEach(id => {
-  const el = $(id); if (el && el.tagName === "BUTTON") el.addEventListener("click", showAppointmentForm);
+// Explicit receptionist navigation handlers. Keep navigation reliable for both
+// anchor links and buttons, including when the current hash is already selected.
+function navigateReceptionistPage(page) {
+  if (!["overview", "new-appointment", "appointments", "settings"].includes(page)) return;
+  if (location.hash !== `#${page}`) location.hash = page;
+  configurePageView();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("[data-page]").forEach(link => {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    navigateReceptionistPage(link.dataset.page);
+  });
+});
+["topNewAppointment", "panelNewAppointment"].forEach(id => {
+  const link = $(id);
+  if (link) link.addEventListener("click", event => {
+    event.preventDefault();
+    navigateReceptionistPage("new-appointment");
+  });
 });
 const backOverview = $("backToOverview");
-if (backOverview && backOverview.tagName === "BUTTON") backOverview.addEventListener("click", showOverview);
+if (backOverview) backOverview.addEventListener("click", event => {
+  event.preventDefault();
+  navigateReceptionistPage("overview");
+});
 const cancelAppointmentButton = $("cancelAppointment");
 if (cancelAppointmentButton) cancelAppointmentButton.addEventListener("click", showOverview);
 
@@ -736,11 +757,7 @@ $("doctorForm").addEventListener("submit", event => {
   showToast(id ? "Doctor details updated." : `Doctor added. Portal login: ${record.username} / ${record.password}`);
 });
 $("cancelDoctorEdit").addEventListener("click", closeDoctorForm);
-$("navSettings").addEventListener("click", () => {
-  if (currentPage() === "settings") configurePageView();
-  else location.hash = "settings";
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
+$("navSettings").addEventListener("click", () => navigateReceptionistPage("settings"));
 // Optional same-day consultation time. Registration time remains the actual device timestamp.
 const useConsultationTime = $("useConsultationTime");
 const consultationTimeWrap = $("consultationTimeWrap");
