@@ -315,6 +315,7 @@ body.authenticated > .page > .brand { display: none; }
 .fee-filter-title h3,.fee-chart-panel h3,.fee-breakdown-panel h3,.fee-transactions-panel h3 { margin:0 0 5px; font-size:14px; }
 .fee-filter-controls { display:flex; align-items:end; flex-wrap:wrap; gap:12px; }
 .fee-filter-controls .field { flex:1 1 145px; min-width:130px; }
+.fee-filter-controls .fee-doctor-filter { flex-basis:180px; }
 .fee-filter-controls label { display:block; margin-bottom:6px; }
 .fee-apply-button { min-height:43px; }
 .fee-period-caption { margin:12px 0 0; color:#8a929a; font-size:11px; }
