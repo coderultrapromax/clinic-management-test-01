@@ -218,3 +218,12 @@ body.authenticated > .page > .brand { display: none; }
 .queue-note { margin:0; padding:0 22px 18px; }
 @media (max-width: 900px) { .doctor-queues { grid-template-columns:1fr 1fr; } }
 @media (max-width: 620px) { .doctor-queues { grid-template-columns:1fr; padding:0 14px 14px; } .queue-summary { padding:0 14px 14px; gap:7px; } .queue-summary-card { padding:10px; } .queue-summary-card strong { font-size:20px; } .queue-note { padding:0 14px 14px; } }
+
+/* Scheduled consultation time and live doctor availability */
+.time-toggle { display:flex; align-items:center; gap:8px; margin-top:8px; color:#59636e; font-size:11px; cursor:pointer; }
+.time-toggle input { width:15px; min-height:15px; margin:0; accent-color:#267647; }
+#consultationTimeWrap { margin-top:8px; }
+#consultationTimeWrap small { display:block; margin-top:6px; color:#929aa3; font-size:10px; line-height:1.5; }
+.queue-patient.is-scheduled { background:#fcfcfa; }
+.scheduled-estimate { color:#93620c; }
+.queue-action:disabled { cursor:not-allowed; opacity:.65; background:#f5f6f7; }
