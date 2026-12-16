@@ -223,14 +223,14 @@
       <aside class="sidebar doctor-sidebar">
         <div class="sidebar-brand"><div class="brand-mark">C</div><strong>ClinicDesk</strong></div>
         <div class="clinic-label">DOCTOR PORTAL</div>
-        <nav class="nav"><span class="nav-item active"><span>▤</span> My appointments</span></nav>
+        <nav class="nav"><button class="nav-item active" id="doctorNavAppointments" type="button"><span>▤</span> My appointments</button><button class="nav-item" id="doctorNavSettings" type="button"><span>⚙</span> Doctor settings</button></nav>
         <div class="sidebar-bottom"><div class="user-avatar" id="doctorAvatar">D</div><div><strong id="doctorSignedInName">Doctor</strong><small>Doctor workspace</small></div><button class="logout-button" id="doctorLogoutButton" type="button" title="Sign out">↪</button></div>
       </aside>
       <section class="main-area">
         <header class="topbar"><div><p class="eyebrow" id="doctorDateLabel">—</p><h1>Doctor dashboard</h1></div><span class="step-label">DOCTOR PORTAL</span></header>
         <div class="content">
           <div class="welcome-row"><div><h2 id="doctorWelcome">Welcome</h2><p>Review assigned appointments and record consultation feedback.</p></div></div>
-          <section class="panel doctor-appointments-panel"><div class="panel-heading"><div><h2>My appointments</h2><p>Includes today's and previous appointments assigned to you.</p></div></div><div class="doctor-appointment-list" id="doctorAppointmentList"><p class="queue-empty">No appointments assigned yet.</p></div></section>
+          <section class="panel doctor-appointments-panel" id="doctorAppointmentsPanel"><div class="panel-heading"><div><h2>My appointments</h2><p>Includes today's and previous appointments assigned to you.</p></div></div><div class="doctor-appointment-list" id="doctorAppointmentList"><p class="queue-empty">No appointments assigned yet.</p></div></section>
           <section class="panel doctor-record-panel" id="doctorRecordPanel" hidden>
             <div class="panel-heading"><div><h2>Consultation record</h2><p id="doctorRecordSubtitle">Patient details and clinical feedback.</p></div><span class="step-label" id="doctorRecordStatus">RECORD</span></div>
             <div class="doctor-patient-context" id="doctorPatientContext"></div>
@@ -240,10 +240,22 @@
                 <div class="field span-2"><label for="doctorDiagnosis">Diagnosis</label><textarea id="doctorDiagnosis" rows="2" placeholder="Enter clinical diagnosis" autocomplete="off" spellcheck="false"></textarea></div>
                 <div class="field span-2"><label for="doctorNotes">Consultation notes</label><textarea id="doctorNotes" rows="4" placeholder="Clinical observations and consultation notes" autocomplete="off" spellcheck="false"></textarea></div>
                 <div class="field span-2"><label for="doctorTreatment">Treatment / prescription notes</label><textarea id="doctorTreatment" rows="3" placeholder="Treatment plan or prescription notes" autocomplete="off" spellcheck="false"></textarea></div>
+                <div class="field span-2" id="doctorMedicineSection">
+                  <div class="medicine-heading"><div><label>Medicines</label><small>Add medicine name, dose and frequency.</small></div><button class="secondary-button" type="button" id="addMedicineRow">+ Add medicine</button></div>
+                  <div id="doctorMedicineRows"></div>
+                </div>
                 <div class="field"><label for="doctorFollowUp">Follow-up date</label><input id="doctorFollowUp" type="date" /></div>
               </div></div>
-              <div class="form-actions"><button class="secondary-button" type="button" id="closeDoctorRecord">Close</button><button class="primary-button" type="submit">Save consultation record</button></div>
+              <div class="form-actions doctor-record-actions"><button class="secondary-button" type="button" id="closeDoctorRecord">Close</button><button class="secondary-button" type="submit">Save consultation record</button><button class="primary-button" type="button" id="completeDoctorConsultation">Complete consultation</button></div>
             </form>
+          </section>
+          <section class="panel doctor-settings-panel" id="doctorSettingsPanel" hidden>
+            <div class="panel-heading"><div><h2>Doctor settings</h2><p>Configure the consultation record fields available in your workspace.</p></div><span class="step-label">DOCTOR SETTINGS</span></div>
+            <div class="settings-content">
+              <div class="doctor-setting-row"><div><strong>Enable medicine section</strong><p>Show medicine name, dose and dosage-frequency fields in consultation records.</p></div><label class="switch-control"><input type="checkbox" id="enableMedicineSection" checked /><span class="switch-slider"></span></label></div>
+              <div class="field" id="medicineFrequencySettings"><label for="medicineFrequencyOptions">Dosage frequency options</label><textarea id="medicineFrequencyOptions" rows="4" placeholder="Once daily&#10;Twice daily&#10;Thrice daily&#10;As needed"></textarea><small>Enter one option per line. These options appear in the medicine frequency dropdown.</small></div>
+              <div class="form-actions settings-actions"><button class="primary-button" id="saveDoctorSettings" type="button">Save settings</button></div>
+            </div>
           </section>
         </div>
       </section>
