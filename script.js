@@ -236,6 +236,11 @@ function renderDoctorQueues() {
       const aheadCount = Math.max(0, queueIndex);
       const ahead = (current ? remaining : 0) + aheadCount * DEFAULT_CONSULTATION_MINUTES;
       const scheduledLabel = a.consultationTime ? `Scheduled ${escapeHtml(a.consultationTime)}` : `Registered ${escapeHtml(formatTime(a.createdAt))}`;
+      const earlierPatientAhead = waitingList.some(other => other.id !== a.id &&
+        (getAppointmentQueueTime(other) < getAppointmentQueueTime(a) ||
+          (getAppointmentQueueTime(other) === getAppointmentQueueTime(a) && new Date(other.createdAt).getTime() < new Date(a.createdAt).getTime())));
+      const canAdmitEarly = isScheduled && !current && !earlierPatientAhead;
+      const admitDisabledReason = current ? "Doctor is currently consulting" : "Another patient is ahead in the queue";
       return `<div class="queue-patient ${isScheduled ? "is-scheduled" : ""}">
         <div class="queue-patient-top">
           <span class="queue-patient-name">${escapeHtml(a.patientName)}</span>
@@ -251,7 +256,9 @@ function renderDoctorQueues() {
           ${isConsulting
             ? `<button class="queue-action primary" data-queue-action="complete" data-id="${escapeHtml(a.id)}">Complete</button>`
             : isScheduled
-              ? `<button class="queue-action" type="button" disabled>Scheduled</button>`
+              ? (canAdmitEarly
+                ? `<button class="queue-action primary" data-queue-action="admit" data-id="${escapeHtml(a.id)}">Admit now</button>`
+                : `<button class="queue-action" type="button" disabled title="${admitDisabledReason}">Scheduled</button>`)
               : `<button class="queue-action primary" data-queue-action="start" data-id="${escapeHtml(a.id)}">Start consultation</button>`}
           <button class="queue-action" data-queue-action="noshow" data-id="${escapeHtml(a.id)}">No-show</button>
         </div>
@@ -276,9 +283,20 @@ function handleQueueAction(action, appointmentId) {
   const appointment = appointments.find(a => a.id === appointmentId);
   if (!appointment) return;
   const now = new Date().toISOString();
-  if (action === "start") {
-    const doctorBusy = appointments.some(a => a.doctorId === appointment.doctorId && a.queueStatus === "consulting" && a.id !== appointment.id);
+  if (action === "start" || action === "admit") {
+    const doctorBusy = appointments.some(a => a.doctorId === appointment.doctorId && a.appointmentDate === localDateInputValue() && a.queueStatus === "consulting" && a.id !== appointment.id);
     if (doctorBusy) { showToast("This doctor already has a consultation in progress."); return; }
+    if (action === "admit") {
+      const earlierPatientAhead = appointments.some(other => other.id !== appointment.id &&
+        other.doctorId === appointment.doctorId && other.appointmentDate === appointment.appointmentDate &&
+        ["waiting", "scheduled"].includes(other.queueStatus) &&
+        (getAppointmentQueueTime(other) < getAppointmentQueueTime(appointment) ||
+          (getAppointmentQueueTime(other) === getAppointmentQueueTime(appointment) && new Date(other.createdAt).getTime() < new Date(appointment.createdAt).getTime())));
+      if (appointment.queueStatus !== "scheduled" || earlierPatientAhead) {
+        showToast("An earlier patient is ahead in this doctor's queue.");
+        return;
+      }
+    }
     appointment.queueStatus = "consulting";
     appointment.consultationStartedAt = now;
   } else if (action === "complete") {
@@ -290,7 +308,7 @@ function handleQueueAction(action, appointmentId) {
   appointment.queueUpdatedAt = now;
   renderDoctorQueues();
   renderAppointments();
-  showToast(action === "start" ? "Consultation started." : action === "complete" ? "Consultation completed." : "Patient marked as no-show.");
+  showToast(action === "admit" ? "Patient admitted early. Scheduled time retained." : action === "start" ? "Consultation started." : action === "complete" ? "Consultation completed." : "Patient marked as no-show.");
 }
 
 function renderAppointments() {
