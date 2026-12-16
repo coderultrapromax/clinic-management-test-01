@@ -439,6 +439,17 @@ function renderReceptionClinicalFeedback(appointment) {
   const fields = [["Diagnosis", record.diagnosis], ["Consultation notes", record.notes], ["Treatment / prescription", record.treatment], ["Follow-up date", record.followUpDate ? formatDate(record.followUpDate) : "—"], ["Updated by", record.doctorName], ["Last updated", record.updatedAt ? formatTime(record.updatedAt) : "—"]];
   content.innerHTML = fields.map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value || "—")}</strong></div>`).join("");
 }
+function getDoctorFacingAppointmentStatus(appointment) {
+  // Queue status is the source of truth for operational progress. Clinical feedback
+  // is a separate record and must not determine whether a consultation has started.
+  const status = appointment.queueStatus || "waiting";
+  if (status === "consulting") return { label: "In consultation", className: "consulting" };
+  if (status === "completed") return { label: appointment.clinicalRecord ? "Completed · Feedback saved" : "Consultation completed", className: "completed" };
+  if (status === "no-show") return { label: "No-show", className: "inactive" };
+  if (status === "scheduled") return { label: "Scheduled", className: "inactive" };
+  if (appointment.clinicalRecord) return { label: "Feedback saved", className: "" };
+  return { label: "Waiting", className: "inactive" };
+}
 function renderDoctorPortal() {
   const doctorId = sessionStorage.getItem("clinicdeskDoctorId");
   const doctor = doctors.find(d => d.id === doctorId);
@@ -447,10 +458,13 @@ function renderDoctorPortal() {
   const own = appointments.filter(a => a.doctorId === doctorId).sort((a,b) =>
     (b.appointmentDate || "").localeCompare(a.appointmentDate || "") || new Date(b.createdAt) - new Date(a.createdAt));
   const list = $("doctorAppointmentList");
-  list.innerHTML = own.length ? own.map(a => `<article class="doctor-appointment-row">
+  list.innerHTML = own.length ? own.map(a => {
+    const status = getDoctorFacingAppointmentStatus(a);
+    return `<article class="doctor-appointment-row">
     <div class="doctor-appointment-main"><strong>${escapeHtml(a.patientName)}</strong><small>${escapeHtml(a.id)} · ${escapeHtml(formatDate(a.appointmentDate))} · Registered ${escapeHtml(formatTime(a.createdAt))}</small><p>${escapeHtml(a.reason || "No reason recorded")}</p></div>
-    <div class="doctor-appointment-side"><span class="status-pill ${a.clinicalRecord ? "" : "inactive"}">${a.clinicalRecord ? "Feedback saved" : "Awaiting consultation"}</span><button class="secondary-button doctor-open-record" type="button" data-doctor-record="${escapeHtml(a.id)}">${a.clinicalRecord ? "View / edit record" : "Open patient"}</button></div>
-  </article>`).join("") : '<p class="queue-empty">No appointments have been assigned to you yet.</p>';
+    <div class="doctor-appointment-side"><span class="status-pill ${status.className}">${escapeHtml(status.label)}</span><button class="secondary-button doctor-open-record" type="button" data-doctor-record="${escapeHtml(a.id)}">${a.clinicalRecord ? "View / edit record" : "Open patient"}</button></div>
+  </article>`;
+  }).join("") : '<p class="queue-empty">No appointments have been assigned to you yet.</p>';
   document.querySelectorAll("[data-doctor-record]").forEach(button => button.addEventListener("click", () => openDoctorRecord(button.dataset.doctorRecord)));
 }
 function openDoctorRecord(appointmentId) {
