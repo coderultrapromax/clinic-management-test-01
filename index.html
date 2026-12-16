@@ -65,26 +65,26 @@
 
           <section class="panel queue-panel" id="doctorQueueSection">
             <div class="panel-heading">
-              <div><h2>Live doctor queue</h2><p>Today's checked-in appointments · estimated consultation time: 5 minutes</p></div>
+              <div><h2>Live doctor queue</h2><p>Today's appointments · sorted by scheduled consultation time · estimated consultation time: 5 minutes</p></div>
               <span class="step-label" id="queueUpdatedAt">LIVE QUEUE</span>
             </div>
             <div class="queue-summary" id="queueSummary">
-              <div class="queue-summary-card"><span>Waiting</span><strong id="queueWaitingCount">0</strong></div>
+              <div class="queue-summary-card"><span>In queue (waiting + scheduled)</span><strong id="queueWaitingCount">0</strong></div>
               <div class="queue-summary-card"><span>In consultation</span><strong id="queueConsultingCount">0</strong></div>
               <div class="queue-summary-card"><span>Completed</span><strong id="queueCompletedCount">0</strong></div>
             </div>
             <div class="doctor-queues" id="doctorQueues">
               <p class="queue-empty">Doctor queues will appear here when appointments are registered.</p>
             </div>
-            <p class="inline-note queue-note">Estimates are indicative only. Queue order is based on registration time and can be adjusted by the receptionist. Future-dated appointments are not included.</p>
+            <p class="inline-note queue-note">Queue order follows the scheduled consultation time. If no time is selected, registration time is used. Future-dated appointments are not shown in today's queue.</p>
           </section>
 
           <section class="panel appointment-panel" id="appointmentSection">
             <div class="panel-heading"><div><h2>Appointments</h2><p>Recently registered patients</p></div><button class="text-button" id="panelNewAppointment" type="button">＋ Add appointment</button></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th></th></tr></thead>
-                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="8">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
+                <thead><tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Appointment date</th><th>Registered at</th><th>Reason for visit</th><th>Payment</th><th>Queue status</th><th></th></tr></thead>
+                <tbody id="appointmentsTable"><tr class="empty-row"><td colspan="9">No appointments yet. Create your first appointment to get started.</td></tr></tbody>
               </table>
             </div>
           </section>
@@ -110,7 +110,15 @@
               <div class="form-section">
                 <h3>Appointment details</h3>
                 <div class="form-grid">
-                  <div class="field"><label for="appointmentDate">Appointment date <b>*</b></label><input id="appointmentDate" name="appointmentDate" type="date" required /></div>
+                  <div class="field">
+                    <label for="appointmentDate">Appointment date <b>*</b></label>
+                    <input id="appointmentDate" name="appointmentDate" type="date" required />
+                    <label class="time-toggle" for="useConsultationTime"><input id="useConsultationTime" type="checkbox" /> Set a specific consultation time</label>
+                    <div id="consultationTimeWrap" hidden>
+                      <input id="consultationTime" name="consultationTime" type="time" aria-label="Consultation time" />
+                      <small>Leave this off to use the registration time as the queue time.</small>
+                    </div>
+                  </div>
                   <div class="field"><label for="registrationTime">Registration time (device local)</label><input id="registrationTime" type="text" readonly aria-readonly="true" value="--:--" /><small>Automatically captured when the appointment is created (24-hour format).</small></div>
                   <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option></select></div>
                   <div class="field span-2"><label for="reason">Reason for visit <b>*</b></label><textarea id="reason" name="reason" rows="3" placeholder="Record the reason as described by the patient. Do not enter a diagnosis here." required></textarea><small>Patient-stated complaint only. The doctor will enter the clinical diagnosis.</small></div>
@@ -176,6 +184,7 @@
               <div><small>ASSIGNED DOCTOR</small><strong id="createdDoctor">—</strong></div>
               <div><small>APPOINTMENT DATE</small><strong id="createdDate">—</strong></div>
               <div><small>REGISTERED AT</small><strong id="createdTime">—</strong></div>
+              <div><small>CONSULTATION TIME</small><strong id="createdConsultationTime">—</strong></div>
             </div>
             <div class="confirmation-actions">
               <button class="secondary-button" id="printFormButton" type="button">▣ Print consultation form</button>
