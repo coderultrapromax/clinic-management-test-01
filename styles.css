@@ -227,3 +227,10 @@ body.authenticated > .page > .brand { display: none; }
 .queue-patient.is-scheduled { background:#fcfcfa; }
 .scheduled-estimate { color:#93620c; }
 .queue-action:disabled { cursor:not-allowed; opacity:.65; background:#f5f6f7; }
+
+/* V5 multi-page navigation and consultation duration */
+.nav-item { text-decoration:none; }
+.nav-cta { display:inline-flex; align-items:center; text-decoration:none; }
+#panelNewAppointment { text-decoration:none; }
+#backToOverview { display:inline-block; text-decoration:none; }
+.duration-field { max-width: 360px; }
