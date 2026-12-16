@@ -299,3 +299,4 @@ body.authenticated > .page > .brand { display: none; }
 .doctor-sidebar .nav-item { border:0; background:transparent; text-align:left; cursor:pointer; font:inherit; }
 .doctor-sidebar .nav-item.active { background:#f0f2f3; font-weight:700; color:#20262d; }
 @media(max-width:700px) { .doctor-medicine-row { grid-template-columns:1fr 1fr; } .doctor-medicine-row .remove-medicine-row { justify-self:start; } .doctor-record-actions button { flex:1; } .doctor-settings-panel .settings-content { padding:15px; } }
+
