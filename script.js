@@ -81,6 +81,7 @@ function showAppointmentForm() {
   confirmationSection.hidden = true;
   newAppointmentSection.hidden = false;
   setLocalAppointmentDate(true);
+  updateConsultationTimeControl();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function showOverview() {
@@ -108,6 +109,27 @@ function makeAppointmentId(createdAt = new Date()) {
   const stamp = `${createdAt.getFullYear()}${String(createdAt.getMonth()+1).padStart(2,"0")}${String(createdAt.getDate()).padStart(2,"0")}`;
   return `CD-${stamp}-${String(appointmentSequence++).padStart(3,"0")}`;
 }
+function localDateTimeValue(dateString, timeString) {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const [hour, minute] = timeString.split(":").map(Number);
+  return new Date(year, month - 1, day, hour, minute, 0, 0);
+}
+function getAppointmentQueueTime(appointment) {
+  if (appointment.consultationTime) {
+    return localDateTimeValue(appointment.appointmentDate, appointment.consultationTime).getTime();
+  }
+  return new Date(appointment.createdAt).getTime();
+}
+function refreshScheduledAppointments() {
+  const now = Date.now();
+  appointments.forEach(a => {
+    if (a.queueStatus === "scheduled" && a.appointmentDate === localDateInputValue() &&
+        getAppointmentQueueTime(a) <= now) {
+      a.queueStatus = "waiting";
+      a.queueUpdatedAt = new Date().toISOString();
+    }
+  });
+}
 function formData() {
   const data = Object.fromEntries(new FormData(appointmentForm).entries());
   data.doctorId = data.doctor;
@@ -116,7 +138,12 @@ function formData() {
   const createdAt = new Date();
   data.id = makeAppointmentId(createdAt);
   data.createdAt = createdAt.toISOString();
-  data.queueStatus = data.appointmentDate === localDateInputValue(createdAt) ? "waiting" : "scheduled";
+  data.consultationTime = $("useConsultationTime").checked ? $("consultationTime").value : "";
+  const queueTime = data.consultationTime
+    ? localDateTimeValue(data.appointmentDate, data.consultationTime)
+    : createdAt;
+  data.queueStatus = data.appointmentDate !== localDateInputValue(createdAt) || queueTime.getTime() > createdAt.getTime()
+    ? "scheduled" : "waiting";
   data.consultationStartedAt = null;
   data.consultationCompletedAt = null;
   data.queueUpdatedAt = createdAt.toISOString();
@@ -126,6 +153,14 @@ function formData() {
 appointmentForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!appointmentForm.reportValidity()) return;
+  if ($("useConsultationTime").checked) {
+    const selected = localDateTimeValue($("appointmentDate").value, $("consultationTime").value);
+    if (selected.getTime() < Date.now()) {
+      showToast("Consultation time must be now or later.");
+      $("consultationTime").focus();
+      return;
+    }
+  }
   currentAppointment = formData();
   appointments.unshift(currentAppointment);
   renderAppointments();
@@ -134,6 +169,7 @@ appointmentForm.addEventListener("submit", (event) => {
   $("createdDoctor").textContent = currentAppointment.doctor;
   $("createdDate").textContent = formatDate(currentAppointment.appointmentDate);
   $("createdTime").textContent = formatTime(currentAppointment.createdAt);
+  if ($("createdConsultationTime")) $("createdConsultationTime").textContent = currentAppointment.consultationTime || "Based on registration time";
   newAppointmentSection.hidden = true;
   appointmentSection.hidden = true;
   confirmationSection.hidden = false;
@@ -146,24 +182,35 @@ appointmentForm.addEventListener("submit", (event) => {
 
 
 function getDoctorAppointments(doctorId) {
+  refreshScheduledAppointments();
   return appointments
     .filter(a => a.doctorId === doctorId && a.appointmentDate === localDateInputValue() &&
-      ["waiting", "consulting"].includes(a.queueStatus))
+      ["waiting", "scheduled", "consulting"].includes(a.queueStatus))
     .sort((a, b) => {
       if (a.queueStatus === "consulting" && b.queueStatus !== "consulting") return -1;
       if (b.queueStatus === "consulting" && a.queueStatus !== "consulting") return 1;
-      const aOrder = Number.isFinite(a.queueOrder) ? a.queueOrder : new Date(a.createdAt).getTime();
-      const bOrder = Number.isFinite(b.queueOrder) ? b.queueOrder : new Date(b.createdAt).getTime();
-      return aOrder - bOrder;
+      return getAppointmentQueueTime(a) - getAppointmentQueueTime(b) ||
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
 }
+function getDoctorQueueStats(doctorId) {
+  const todays = appointments.filter(a => a.doctorId === doctorId &&
+    a.appointmentDate === localDateInputValue() &&
+    ["waiting", "scheduled", "consulting"].includes(a.queueStatus));
+  return {
+    consulting: todays.some(a => a.queueStatus === "consulting"),
+    queued: todays.filter(a => ["waiting", "scheduled"].includes(a.queueStatus)).length
+  };
+}
 function renderDoctorQueues() {
+  refreshScheduledAppointments();
   const today = localDateInputValue();
   const todays = appointments.filter(a => a.appointmentDate === today);
   const waiting = todays.filter(a => a.queueStatus === "waiting");
+  const scheduled = todays.filter(a => a.queueStatus === "scheduled");
   const consulting = todays.filter(a => a.queueStatus === "consulting");
   const completed = todays.filter(a => a.queueStatus === "completed");
-  $("queueWaitingCount").textContent = waiting.length;
+  $("queueWaitingCount").textContent = waiting.length + scheduled.length;
   $("queueConsultingCount").textContent = consulting.length;
   $("queueCompletedCount").textContent = completed.length;
   $("queueUpdatedAt").textContent = `UPDATED ${formatTime(new Date())}`;
@@ -171,44 +218,56 @@ function renderDoctorQueues() {
   const activeDoctors = doctors.filter(d => d.active);
   if (!activeDoctors.length) {
     $("doctorQueues").innerHTML = '<p class="queue-empty">No active doctors configured. Add a doctor in Clinic settings.</p>';
+    renderDoctorOptions();
     return;
   }
   $("doctorQueues").innerHTML = activeDoctors.map(doctor => {
     const queue = getDoctorAppointments(doctor.id);
     const current = queue.find(a => a.queueStatus === "consulting");
-    const waitingList = queue.filter(a => a.queueStatus === "waiting");
-    const state = current ? "In consultation" : (waitingList.length ? "Waiting patients" : "Available");
-    const rows = queue.length ? queue.map((a, index) => {
+    const waitingList = queue.filter(a => a.queueStatus !== "consulting");
+    const state = current ? "In consultation" : (waitingList.length ? "Patients queued" : "Available");
+    const rows = queue.length ? queue.map((a) => {
       const isConsulting = a.queueStatus === "consulting";
+      const isScheduled = a.queueStatus === "scheduled";
       const start = a.consultationStartedAt ? new Date(a.consultationStartedAt) : null;
       const elapsed = start ? Math.max(0, Math.floor((Date.now() - start.getTime()) / 60000)) : 0;
       const remaining = Math.max(0, DEFAULT_CONSULTATION_MINUTES - elapsed);
-      const ahead = isConsulting ? 0 : (current ? remaining : 0) + waitingList.filter(w => new Date(w.createdAt) < new Date(a.createdAt)).length * DEFAULT_CONSULTATION_MINUTES;
-      return `<div class="queue-patient">
+      const queueIndex = waitingList.findIndex(w => w.id === a.id);
+      const aheadCount = Math.max(0, queueIndex);
+      const ahead = (current ? remaining : 0) + aheadCount * DEFAULT_CONSULTATION_MINUTES;
+      const scheduledLabel = a.consultationTime ? `Scheduled ${escapeHtml(a.consultationTime)}` : `Registered ${escapeHtml(formatTime(a.createdAt))}`;
+      return `<div class="queue-patient ${isScheduled ? "is-scheduled" : ""}">
         <div class="queue-patient-top">
           <span class="queue-patient-name">${escapeHtml(a.patientName)}</span>
-          <span class="queue-position">${isConsulting ? "NOW" : `#${waitingList.findIndex(w => w.id === a.id) + 1} IN QUEUE`}</span>
+          <span class="queue-position">${isConsulting ? "NOW" : isScheduled ? "SCHEDULED" : `#${queueIndex + 1} IN QUEUE`}</span>
         </div>
-        <div class="queue-patient-meta">${escapeHtml(a.id)} · Registered ${escapeHtml(formatTime(a.createdAt))}</div>
-        ${isConsulting ? `<div class="queue-estimate">Started ${escapeHtml(formatTime(a.consultationStartedAt))} · Approx. ${remaining} min remaining</div>` : `<div class="queue-estimate">Estimated wait: ${ahead} min</div>`}
+        <div class="queue-patient-meta">${escapeHtml(a.id)} · ${scheduledLabel} · Registered ${escapeHtml(formatTime(a.createdAt))}</div>
+        ${isConsulting
+          ? `<div class="queue-estimate">Started ${escapeHtml(formatTime(a.consultationStartedAt))} · Approx. ${remaining} min remaining</div>`
+          : isScheduled
+            ? `<div class="queue-estimate scheduled-estimate">Waiting for scheduled time · ${escapeHtml(a.consultationTime || "")}</div>`
+            : `<div class="queue-estimate">Estimated wait: ${ahead} min</div>`}
         <div class="queue-actions">
           ${isConsulting
             ? `<button class="queue-action primary" data-queue-action="complete" data-id="${escapeHtml(a.id)}">Complete</button>`
-            : `<button class="queue-action primary" data-queue-action="start" data-id="${escapeHtml(a.id)}">Start consultation</button>`}
-          ${!isConsulting ? `<button class="queue-action" data-queue-action="up" data-id="${escapeHtml(a.id)}">Move up</button>` : ""}
+            : isScheduled
+              ? `<button class="queue-action" type="button" disabled>Scheduled</button>`
+              : `<button class="queue-action primary" data-queue-action="start" data-id="${escapeHtml(a.id)}">Start consultation</button>`}
           <button class="queue-action" data-queue-action="noshow" data-id="${escapeHtml(a.id)}">No-show</button>
         </div>
       </div>`;
     }).join("") : '<p class="queue-empty">No patients in this queue.</p>';
+    const queueCount = queue.filter(a => ["waiting", "scheduled"].includes(a.queueStatus)).length;
     return `<article class="doctor-queue-card">
       <div class="doctor-queue-head">
-        <div><h3>${escapeHtml(doctor.name)}</h3><p>${escapeHtml(doctor.speciality)} · ${queue.length} active</p></div>
+        <div><h3>${escapeHtml(doctor.name)}</h3><p>${escapeHtml(doctor.speciality)} · ${queueCount} in queue</p></div>
         <span class="queue-doctor-state ${current ? "busy" : ""}">${state}</span>
       </div>
       <div class="queue-patient-list">${rows}</div>
     </article>`;
   }).join("");
 
+  renderDoctorOptions();
   document.querySelectorAll("[data-queue-action]").forEach(button => {
     button.addEventListener("click", () => handleQueueAction(button.dataset.queueAction, button.dataset.id));
   });
@@ -227,20 +286,11 @@ function handleQueueAction(action, appointmentId) {
     appointment.consultationCompletedAt = now;
   } else if (action === "noshow") {
     appointment.queueStatus = "no-show";
-  } else if (action === "up") {
-    const prior = getDoctorAppointments(appointment.doctorId).filter(a => a.queueStatus === "waiting");
-    const index = prior.findIndex(a => a.id === appointment.id);
-    if (index > 0) {
-      prior.forEach((item, position) => { item.queueOrder = position; });
-      const previous = prior[index - 1];
-      previous.queueOrder = index;
-      appointment.queueOrder = index - 1;
-    }
   }
   appointment.queueUpdatedAt = now;
   renderDoctorQueues();
   renderAppointments();
-  showToast(action === "start" ? "Consultation started." : action === "complete" ? "Consultation completed." : action === "noshow" ? "Patient marked as no-show." : "Queue order updated.");
+  showToast(action === "start" ? "Consultation started." : action === "complete" ? "Consultation completed." : "Patient marked as no-show.");
 }
 
 function renderAppointments() {
@@ -278,6 +328,7 @@ function showConfirmationForCurrent() {
   $("createdDoctor").textContent = currentAppointment.doctor;
   $("createdDate").textContent = formatDate(currentAppointment.appointmentDate);
   $("createdTime").textContent = formatTime(currentAppointment.createdAt);
+  if ($("createdConsultationTime")) $("createdConsultationTime").textContent = currentAppointment.consultationTime || "Based on registration time";
   appointmentSection.hidden = true;
   newAppointmentSection.hidden = true;
   confirmationSection.hidden = false;
@@ -293,7 +344,7 @@ $("printFormButton").addEventListener("click", () => {
     <h2 class="print-title">Appointment details</h2>
     <div class="print-grid">
       ${printField("Appointment ID",a.id)}${printField("Appointment date",formatDate(a.appointmentDate))}
-      ${printField("Registered at",formatTime(a.createdAt))}
+      ${printField("Registered at",formatTime(a.createdAt))}${printField("Consultation time",a.consultationTime || "At registration / queue order")}
       ${printField("Patient name",a.patientName)}${printField("Phone number",a.phone)}
       ${printField("Age",a.age ? a.age+" years" : "—")}${printField("Assigned doctor",a.doctor)}
       ${printField("Height",a.height ? a.height+" cm" : "—")}${printField("Weight",a.weight ? a.weight+" kg" : "—")}
@@ -332,10 +383,15 @@ $("triggerWhatsApp").addEventListener("click", () => {
 // Clinic Admin doctor configuration (prototype-local only; not yet saved to a database).
 function renderDoctorOptions() {
   const select = $("doctor");
+  if (!select) return;
   const current = select.value;
   select.innerHTML = '<option value="">Select a doctor</option>' + doctors
     .filter(d => d.active)
-    .map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} — ${escapeHtml(d.speciality)}</option>`)
+    .map(d => {
+      const stats = getDoctorQueueStats(d.id);
+      const dot = stats.consulting ? "🟡" : "🟢";
+      return `<option value="${escapeHtml(d.id)}">${dot} ${escapeHtml(d.name)} — ${escapeHtml(d.speciality)} (${stats.queued})</option>`;
+    })
     .join("");
   if (doctors.some(d => d.id === current && d.active)) select.value = current;
 }
@@ -417,6 +473,32 @@ $("navSettings").addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.id === (id === "navAppointments" ? "navAppointments" : "navNewAppointment")));
   });
 });
+// Optional same-day consultation time. Registration time remains the actual device timestamp.
+const useConsultationTime = $("useConsultationTime");
+const consultationTimeWrap = $("consultationTimeWrap");
+const consultationTimeInput = $("consultationTime");
+function updateConsultationTimeControl() {
+  const enabled = useConsultationTime.checked;
+  consultationTimeWrap.hidden = !enabled;
+  consultationTimeInput.required = enabled;
+  if (!enabled) consultationTimeInput.value = "";
+  const selectedDate = $("appointmentDate").value;
+  if (selectedDate === localDateInputValue()) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 1);
+    consultationTimeInput.min = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  } else {
+    consultationTimeInput.removeAttribute("min");
+  }
+}
+useConsultationTime.addEventListener("change", updateConsultationTimeControl);
+$("appointmentDate").addEventListener("change", updateConsultationTimeControl);
+appointmentForm.addEventListener("reset", () => {
+  window.setTimeout(() => {
+    useConsultationTime.checked = false;
+    updateConsultationTimeControl();
+  }, 0);
+});
 $("doctor").addEventListener("change", () => {
   const selected = doctors.find(d => d.id === $("doctor").value);
   if (selected && selected.fee) $("fee").value = selected.fee;
@@ -441,6 +523,11 @@ window.addEventListener("focus", () => {
   if (!workspaceView.hidden) { updateCurrentDateLabel(); updateRegistrationClock(); }
 });
 window.setInterval(() => {
-  if (!workspaceView.hidden) updateCurrentDateLabel();
+  if (!workspaceView.hidden) {
+    updateCurrentDateLabel();
+    refreshScheduledAppointments();
+    if (!appointmentSection.hidden) renderAppointments();
+    else renderDoctorQueues();
+  }
   if (!newAppointmentSection.hidden) updateRegistrationClock();
 }, 30000);
