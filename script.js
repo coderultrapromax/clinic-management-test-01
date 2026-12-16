@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const loginForm = $("loginForm");
 const loginView = $("loginView");
 const workspaceView = $("workspaceView");
+const doctorWorkspace = $("doctorWorkspace");
 const formMessage = $("formMessage");
 const appointmentForm = $("appointmentForm");
 const newAppointmentSection = $("newAppointmentSection");
@@ -15,8 +16,24 @@ const appointmentSection = $("appointmentSection");
 const confirmationSection = $("confirmationSection");
 const appointmentsTable = $("appointmentsTable");
 const toast = $("toast");
+
+// Suppress browser autocomplete/history suggestions on operational text-entry fields.
+document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="date"]):not([type="time"]):not([type="number"]), textarea').forEach(field => {
+  if (field.id !== "password") field.setAttribute("autocomplete", "off");
+  field.setAttribute("spellcheck", "false");
+  field.setAttribute("autocorrect", "off");
+});
+
 const STORAGE_KEY = "clinicdeskDemoState";
-const savedState = (() => { try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } })();
+const savedState = (() => {
+  try {
+    const current = localStorage.getItem(STORAGE_KEY);
+    if (current) return JSON.parse(current);
+    const legacy = sessionStorage.getItem(STORAGE_KEY);
+    if (legacy) { localStorage.setItem(STORAGE_KEY, legacy); return JSON.parse(legacy); }
+    return {};
+  } catch { return {}; }
+})();
 let appointments = Array.isArray(savedState.appointments) ? savedState.appointments : [];
 let currentAppointment = null;
 let appointmentSequence = Number(savedState.appointmentSequence || (appointments.length + 1));
@@ -24,10 +41,14 @@ const DEFAULT_CONSULTATION_MINUTES = 5;
 let doctors = Array.isArray(savedState.doctors) ? savedState.doctors : [
   { id: "doc-1", name: "Dr. A", speciality: "General Physician", fee: 500, phone: "", active: true },
   { id: "doc-2", name: "Dr. B", speciality: "Dermatologist", fee: 600, phone: "", active: true },
-  { id: "doc-3", name: "Dr. C", speciality: "Cardiologist", fee: 800, phone: "", active: true }
+  { id: "doc-3", name: "Dr. C", speciality: "Cardiologist", fee: 800, phone: "", active: true, username: "drc", password: "drc123" }
 ];
+doctors.forEach((doctor, index) => {
+  if (!doctor.username) doctor.username = ["dra", "drb", "drc"][index] || `doctor${index + 1}`;
+  if (!doctor.password) doctor.password = ["dra123", "drb123", "drc123"][index] || "clinic123";
+});
 function saveDemoState() {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ appointments, doctors, appointmentSequence }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ appointments, doctors, appointmentSequence }));
 }
 function currentPage() {
   const route = (location.hash || "#overview").slice(1).toLowerCase();
@@ -38,16 +59,31 @@ function setActivePageNavigation(page) {
   $("navSettings").classList.toggle("active", page === "settings");
 }
 function configurePageView() {
-  const loggedIn = sessionStorage.getItem("clinicdeskDemoRole") === "receptionist";
+  const role = sessionStorage.getItem("clinicdeskDemoRole");
+  if (role === "doctor") {
+    loginView.hidden = true;
+    workspaceView.hidden = true;
+    doctorWorkspace.hidden = false;
+    document.body.classList.add("authenticated");
+    const doctorId = sessionStorage.getItem("clinicdeskDoctorId");
+    const doctor = doctors.find(d => d.id === doctorId);
+    if (!doctor) { sessionStorage.removeItem("clinicdeskDemoRole"); doctorWorkspace.hidden = true; loginView.hidden = false; return; }
+    $("doctorSignedInName").textContent = doctor.name;
+    $("doctorAvatar").textContent = doctor.name.replace(/^Dr\.?\s*/i, "").charAt(0).toUpperCase() || "D";
+    $("doctorWelcome").textContent = `Welcome, ${doctor.name}`;
+    $("doctorDateLabel").textContent = formatLongLocalDate();
+    renderDoctorPortal();
+    return;
+  }
+  doctorWorkspace.hidden = true;
+  const loggedIn = role === "receptionist";
   if (!loggedIn) {
     loginView.hidden = false;
     workspaceView.hidden = true;
     document.body.classList.remove("authenticated");
     return;
   }
-  if (!location.hash) {
-    history.replaceState(null, "", `${location.pathname}#overview`);
-  }
+  if (!location.hash) history.replaceState(null, "", `${location.pathname}#overview`);
   const page = currentPage();
   loginView.hidden = true;
   workspaceView.hidden = false;
@@ -73,7 +109,6 @@ function configurePageView() {
   if (newAppt) { setLocalAppointmentDate(false); updateConsultationTimeControl(); }
   if (settings) renderDoctors();
 }
-
 loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const username = $("username").value.trim();
@@ -85,16 +120,37 @@ loginForm.addEventListener("submit", (event) => {
   }
   if (username === DEMO_USERNAME && password === DEMO_PASSWORD) {
     sessionStorage.setItem("clinicdeskDemoRole", "receptionist");
+    sessionStorage.removeItem("clinicdeskDoctorId");
     formMessage.textContent = "";
     location.hash = "overview";
-  } else {
-    formMessage.textContent = "Incorrect username or password. Please try again.";
+    configurePageView();
+    return;
   }
+  const doctor = doctors.find(d => d.active && d.username === username && d.password === password);
+  if (doctor) {
+    sessionStorage.setItem("clinicdeskDemoRole", "doctor");
+    sessionStorage.setItem("clinicdeskDoctorId", doctor.id);
+    formMessage.textContent = "";
+    location.hash = "";
+    configurePageView();
+    return;
+  }
+  formMessage.textContent = "Incorrect username or password. Please try again.";
+});
+
+$("showPassword").addEventListener("change", event => {
+  $("password").type = event.target.checked ? "text" : "password";
 });
 
 $("logoutButton").addEventListener("click", () => {
   sessionStorage.removeItem("clinicdeskDemoRole");
+  sessionStorage.removeItem("clinicdeskDoctorId");
   location.hash = "";
+  configurePageView();
+});
+$("doctorLogoutButton").addEventListener("click", () => {
+  sessionStorage.removeItem("clinicdeskDemoRole");
+  sessionStorage.removeItem("clinicdeskDoctorId");
   configurePageView();
 });
 
@@ -203,6 +259,7 @@ appointmentForm.addEventListener("submit", (event) => {
   $("createdTime").textContent = formatTime(currentAppointment.createdAt);
   if ($("createdConsultationTime")) $("createdConsultationTime").textContent = currentAppointment.consultationTime || "Based on registration time";
   if ($("createdDuration")) $("createdDuration").textContent = `${Number(currentAppointment.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`;
+  renderReceptionClinicalFeedback(currentAppointment);
   newAppointmentSection.hidden = true;
   appointmentSection.hidden = true;
   confirmationSection.hidden = false;
@@ -358,6 +415,7 @@ function renderAppointments() {
       <td>${escapeHtml(a.reason)}</td>
       <td>${escapeHtml(a.paymentMode)}<br><small>${escapeHtml(a.paymentStatus || "Pending")} · ${money(a.fee)}</small></td>
       <td><small>${escapeHtml((a.queueStatus || "scheduled").replace("-", " "))}</small></td>
+      <td><small>${a.clinicalRecord ? "Feedback available" : "Pending doctor"}</small></td>
       <td><button class="text-button view-appointment" data-id="${escapeHtml(a.id)}" type="button">View</button></td>
     </tr>`).join("");
   const today = localDateInputValue();
@@ -371,6 +429,78 @@ function renderAppointments() {
     showConfirmationForCurrent();
   }));
 }
+function renderReceptionClinicalFeedback(appointment) {
+  const wrap = $("receptionClinicalFeedback");
+  const content = $("receptionClinicalFeedbackContent");
+  if (!wrap || !content) return;
+  const record = appointment?.clinicalRecord;
+  wrap.hidden = !record;
+  if (!record) { content.innerHTML = ""; return; }
+  const fields = [["Diagnosis", record.diagnosis], ["Consultation notes", record.notes], ["Treatment / prescription", record.treatment], ["Follow-up date", record.followUpDate ? formatDate(record.followUpDate) : "—"], ["Updated by", record.doctorName], ["Last updated", record.updatedAt ? formatTime(record.updatedAt) : "—"]];
+  content.innerHTML = fields.map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value || "—")}</strong></div>`).join("");
+}
+function renderDoctorPortal() {
+  const doctorId = sessionStorage.getItem("clinicdeskDoctorId");
+  const doctor = doctors.find(d => d.id === doctorId);
+  if (!doctor) return;
+  $("doctorDateLabel").textContent = formatLongLocalDate();
+  const own = appointments.filter(a => a.doctorId === doctorId).sort((a,b) =>
+    (b.appointmentDate || "").localeCompare(a.appointmentDate || "") || new Date(b.createdAt) - new Date(a.createdAt));
+  const list = $("doctorAppointmentList");
+  list.innerHTML = own.length ? own.map(a => `<article class="doctor-appointment-row">
+    <div class="doctor-appointment-main"><strong>${escapeHtml(a.patientName)}</strong><small>${escapeHtml(a.id)} · ${escapeHtml(formatDate(a.appointmentDate))} · Registered ${escapeHtml(formatTime(a.createdAt))}</small><p>${escapeHtml(a.reason || "No reason recorded")}</p></div>
+    <div class="doctor-appointment-side"><span class="status-pill ${a.clinicalRecord ? "" : "inactive"}">${a.clinicalRecord ? "Feedback saved" : "Awaiting consultation"}</span><button class="secondary-button doctor-open-record" type="button" data-doctor-record="${escapeHtml(a.id)}">${a.clinicalRecord ? "View / edit record" : "Open patient"}</button></div>
+  </article>`).join("") : '<p class="queue-empty">No appointments have been assigned to you yet.</p>';
+  document.querySelectorAll("[data-doctor-record]").forEach(button => button.addEventListener("click", () => openDoctorRecord(button.dataset.doctorRecord)));
+}
+function openDoctorRecord(appointmentId) {
+  const appointment = appointments.find(a => a.id === appointmentId);
+  const doctorId = sessionStorage.getItem("clinicdeskDoctorId");
+  if (!appointment || appointment.doctorId !== doctorId) return;
+  const record = appointment.clinicalRecord || {};
+  $("doctorRecordAppointmentId").value = appointment.id;
+  $("doctorRecordSubtitle").textContent = `${appointment.patientName} · ${appointment.id} · ${formatDate(appointment.appointmentDate)}`;
+  $("doctorRecordStatus").textContent = record.updatedAt ? "UPDATED" : "NEW RECORD";
+  $("doctorPatientContext").innerHTML = `<div><small>Reason for visit (patient stated)</small><strong>${escapeHtml(appointment.reason || "—")}</strong></div><div><small>Vitals</small><strong>Age ${escapeHtml(appointment.age || "—")} · Height ${escapeHtml(appointment.height || "—")} cm · Weight ${escapeHtml(appointment.weight || "—")} kg · BP ${escapeHtml(appointment.bp || "—")}</strong></div>`;
+  $("doctorDiagnosis").value = record.diagnosis || "";
+  $("doctorNotes").value = record.notes || "";
+  $("doctorTreatment").value = record.treatment || "";
+  $("doctorFollowUp").value = record.followUpDate || "";
+  $("doctorRecordPanel").hidden = false;
+  $("doctorRecordPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("doctorFeedbackForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const appointment = appointments.find(a => a.id === $("doctorRecordAppointmentId").value);
+  const doctor = doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId"));
+  if (!appointment || !doctor || appointment.doctorId !== doctor.id) return;
+  appointment.clinicalRecord = {
+    diagnosis: $("doctorDiagnosis").value.trim(),
+    notes: $("doctorNotes").value.trim(),
+    treatment: $("doctorTreatment").value.trim(),
+    followUpDate: $("doctorFollowUp").value,
+    doctorId: doctor.id,
+    doctorName: doctor.name,
+    updatedAt: new Date().toISOString()
+  };
+  saveDemoState();
+  renderDoctorPortal();
+  $("doctorRecordStatus").textContent = "SAVED";
+  showToast("Consultation record saved to this browser demo.");
+});
+$("closeDoctorRecord").addEventListener("click", () => { $("doctorRecordPanel").hidden = true; });
+function refreshSharedDemoState() {
+  try {
+    const latest = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    if (Array.isArray(latest.appointments)) appointments = latest.appointments;
+    if (Array.isArray(latest.doctors)) doctors = latest.doctors;
+    if (latest.appointmentSequence) appointmentSequence = latest.appointmentSequence;
+    if (sessionStorage.getItem("clinicdeskDemoRole") === "doctor") renderDoctorPortal();
+    else if (sessionStorage.getItem("clinicdeskDemoRole") === "receptionist") { renderAppointments(); if (currentAppointment) { const updated = appointments.find(a => a.id === currentAppointment.id); if (updated) { currentAppointment = updated; renderReceptionClinicalFeedback(updated); } } }
+  } catch (error) { console.warn("Could not refresh ClinicDesk demo data", error); }
+}
+window.addEventListener("storage", event => { if (event.key === STORAGE_KEY) refreshSharedDemoState(); });
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
 }
@@ -383,6 +513,7 @@ function showConfirmationForCurrent() {
   $("createdTime").textContent = formatTime(currentAppointment.createdAt);
   if ($("createdConsultationTime")) $("createdConsultationTime").textContent = currentAppointment.consultationTime || "Based on registration time";
   if ($("createdDuration")) $("createdDuration").textContent = `${Number(currentAppointment.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`;
+  renderReceptionClinicalFeedback(currentAppointment);
   appointmentSection.hidden = true;
   newAppointmentSection.hidden = true;
   confirmationSection.hidden = false;
@@ -456,6 +587,7 @@ function renderDoctors() {
       <td><strong>${escapeHtml(d.name)}</strong>${d.phone ? `<br><small>${escapeHtml(d.phone)}</small>` : ""}</td>
       <td>${escapeHtml(d.speciality)}</td>
       <td>${money(d.fee)}</td>
+      <td><strong>${escapeHtml(d.username || "—")}</strong><br><small>Demo password: ${escapeHtml(d.password || "—")}</small></td>
       <td><span class="status-pill ${d.active ? "" : "inactive"}">${d.active ? "Active" : "Inactive"}</span></td>
       <td>
         <button class="table-action" type="button" data-edit-doctor="${escapeHtml(d.id)}">Edit</button>
@@ -500,8 +632,16 @@ $("doctorForm").addEventListener("submit", event => {
     speciality: $("doctorSpeciality").value.trim(),
     fee: Number($("doctorFee").value || 0),
     phone: $("doctorPhone").value.trim(),
+    username: id ? (doctors.find(d => d.id === id)?.username || "") : `dr${$("doctorName").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^dr/, "")}`,
+    password: id ? (doctors.find(d => d.id === id)?.password || "clinic123") : "clinic123",
     active: true
   };
+  if (!id) {
+    const base = record.username || "doctor";
+    let candidate = base, suffix = 2;
+    while (doctors.some(d => d.username === candidate)) candidate = `${base}${suffix++}`;
+    record.username = candidate;
+  }
   if (id) {
     const index = doctors.findIndex(d => d.id === id);
     if (index >= 0) doctors[index] = { ...doctors[index], ...record, active: doctors[index].active };
@@ -512,7 +652,7 @@ $("doctorForm").addEventListener("submit", event => {
   saveDemoState();
   renderDoctors();
   closeDoctorForm();
-  showToast(id ? "Doctor details updated." : "Doctor added to this clinic.");
+  showToast(id ? "Doctor details updated." : `Doctor added. Portal login: ${record.username} / ${record.password}`);
 });
 $("cancelDoctorEdit").addEventListener("click", closeDoctorForm);
 $("navSettings").addEventListener("click", () => {
