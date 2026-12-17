@@ -344,3 +344,39 @@ body.authenticated > .page > .brand { display: none; }
 .registration-auto-toggle { margin: 0 0 12px; line-height: 1.5; }
 .registration-time-field input[type="time"]:disabled { background: #f5f6f7; color: #65707a; cursor: not-allowed; opacity: 1; }
 .registration-time-field small { display: block; margin-top: 6px; color: #929aa3; font-size: 10px; line-height: 1.5; }
+
+/* Doctor availability, attendance and leave management */
+.attendance-card { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px; border:1px solid #e6eaed; border-radius:12px; background:#fafbfc; }
+.muted-label { color:#89929b; font-size:10px; font-weight:750; letter-spacing:.8px; }
+.attendance-card h3 { margin:7px 0 4px; font-size:19px; }
+.attendance-card p { margin:0; color:#77818b; font-size:12px; }
+.attendance-actions { display:flex; gap:9px; flex-wrap:wrap; }
+.attendance-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.schedule-section { padding:22px 0 8px; border-bottom:1px solid #edf0f2; }
+.subsection-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.subsection-heading h3 { margin:0 0 5px; font-size:14px; }
+.subsection-heading p { margin:0; color:#7c858e; font-size:11px; }
+.weekly-schedule-grid { display:grid; gap:8px; }
+.weekly-day-row { display:grid; grid-template-columns:110px 110px minmax(100px,1fr) 18px minmax(100px,1fr); align-items:center; gap:12px; padding:10px 12px; border:1px solid #edf0f2; border-radius:8px; background:#fff; }
+.weekly-day-row strong { font-size:12px; }
+.weekly-day-row label { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.weekly-day-row label input { width:15px; min-height:15px; margin:0; }
+.weekly-day-row input[type=time] { min-width:0; min-height:36px; padding:7px 9px; }
+.weekly-day-row span { color:#8a929a; font-size:11px; text-align:center; }
+.weekly-day-row input:disabled { background:#f3f5f6; color:#a0a7ae; }
+.leave-section { border-bottom:0; }
+.leave-request-form { padding:16px; border:1px solid #edf0f2; border-radius:10px; background:#fafbfc; }
+.leave-request-form .form-actions { padding:14px 0 0; }
+.leave-table { min-width:620px; }
+.admin-doctor-availability { margin-top:26px; padding-top:22px; border-top:1px solid #e9edf0; }
+.admin-doctor-availability .table-wrap + .table-wrap { margin-top:18px; }
+.queue-doctor-state.off-duty { background:#f1f3f5; color:#737d87; }
+@media(max-width:760px) {
+ .attendance-card { align-items:flex-start; flex-direction:column; }
+ .weekly-day-row { grid-template-columns:1fr 1fr; gap:8px; }
+ .weekly-day-row strong { grid-column:1/-1; }
+ .weekly-day-row span { display:none; }
+ .weekly-day-row input[type=time] { width:100%; }
+ .subsection-heading { align-items:flex-start; flex-direction:column; }
+ .doctor-availability-panel .settings-content { padding:15px; }
+}
