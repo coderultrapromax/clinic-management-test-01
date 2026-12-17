@@ -190,11 +190,11 @@ function updateRegistrationClock() {
 function updateRegistrationTimeControl() {
   const automatic = $("autoRegistrationTime").checked;
   const input = $("registrationTime");
+  const manualEntry = $("registrationTimeEntry");
+  // Keep the checkbox visible at all times; reveal the time field only for manual entry.
+  manualEntry.hidden = automatic;
   input.disabled = automatic;
-  input.required = true;
-  $("registrationTimeHelp").textContent = automatic
-    ? "Current device time is captured automatically when you create the appointment. Uncheck the option above to enter a time from your paper register."
-    : "Enter the registration time you originally wrote down. This time will be saved with the appointment; the actual data-entry timestamp is retained separately.";
+  input.required = !automatic;
   if (automatic) updateRegistrationClock();
   else if (!input.value || input.value === "--:--") {
     const now = new Date();
