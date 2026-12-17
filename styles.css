@@ -337,3 +337,10 @@ body.authenticated > .page > .brand { display: none; }
 .fee-data-note { margin:14px 2px; color:#858d96; font-size:11px; line-height:1.6; }
 @media(max-width:950px){.fee-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:650px){.fee-page-heading{align-items:flex-start; flex-direction:column;}.fee-page-heading h2{font-size:20px;}.fee-export-button{width:100%;}.fee-filter-panel{padding:15px;}.fee-filter-title{align-items:flex-start; flex-direction:column;}.fee-filter-controls{display:grid; grid-template-columns:1fr 1fr; width:100%;}.fee-filter-controls .field{min-width:0;}.fee-apply-button{grid-column:1/-1;}.fee-kpi-grid{grid-template-columns:1fr 1fr;gap:8px;}.fee-kpi{padding:13px;}.fee-kpi strong{font-size:19px;}.fee-bar-row{grid-template-columns:80px minmax(40px,1fr) 75px;gap:8px;font-size:10px;}.fee-chart{padding:15px;}}
+
+
+/* Registration time: automatic by default, editable for delayed paper-register entry. */
+.registration-time-field { align-self: start; }
+.registration-auto-toggle { margin: 0 0 12px; line-height: 1.5; }
+.registration-time-field input[type="time"]:disabled { background: #f5f6f7; color: #65707a; cursor: not-allowed; opacity: 1; }
+.registration-time-field small { display: block; margin-top: 6px; color: #929aa3; font-size: 10px; line-height: 1.5; }
