@@ -47,6 +47,10 @@ doctors.forEach((doctor, index) => {
   if (!doctor.username) doctor.username = ["dra", "drb", "drc"][index] || `doctor${index + 1}`;
   if (!doctor.password) doctor.password = ["dra123", "drb123", "drc123"][index] || "clinic123";
   if (!doctor.settings) doctor.settings = { medicineSectionEnabled: true, medicineFrequencyOptions: ["Once daily", "Twice daily", "Thrice daily", "Every 6 hours", "As needed"] };
+  if (!doctor.availability) doctor.availability = { clockStatus: "out", clockInAt: null, clockOutAt: null, attendanceLog: [], weeklySchedule: [], leaveRequests: [] };
+  if (!Array.isArray(doctor.availability.attendanceLog)) doctor.availability.attendanceLog = [];
+  if (!Array.isArray(doctor.availability.weeklySchedule)) doctor.availability.weeklySchedule = [];
+  if (!Array.isArray(doctor.availability.leaveRequests)) doctor.availability.leaveRequests = [];
   if (!Array.isArray(doctor.settings.medicineFrequencyOptions) || !doctor.settings.medicineFrequencyOptions.length) doctor.settings.medicineFrequencyOptions = ["Once daily", "Twice daily", "Thrice daily", "As needed"];
 });
 function saveDemoState() {
@@ -372,7 +376,8 @@ function renderDoctorQueues() {
     const queue = getDoctorAppointments(doctor.id);
     const current = queue.find(a => a.queueStatus === "consulting");
     const waitingList = queue.filter(a => a.queueStatus !== "consulting");
-    const state = current ? "In consultation" : (waitingList.length ? "Patients queued" : "Available");
+    const duty = doctor.availability?.clockStatus === "in" ? "Clocked in" : "Off duty";
+    const state = current ? "In consultation" : (waitingList.length ? `Patients queued · ${duty}` : duty);
     const rows = queue.length ? queue.map((a) => {
       const isConsulting = a.queueStatus === "consulting";
       const isScheduled = a.queueStatus === "scheduled";
@@ -416,7 +421,7 @@ function renderDoctorQueues() {
     return `<article class="doctor-queue-card">
       <div class="doctor-queue-head">
         <div><h3>${escapeHtml(doctor.name)}</h3><p>${escapeHtml(doctor.speciality)} · ${queueCount} in queue</p></div>
-        <span class="queue-doctor-state ${current ? "busy" : ""}">${state}</span>
+        <span class="queue-doctor-state ${current ? "busy" : (doctor.availability?.clockStatus === "in" ? "" : "off-duty")}">${escapeHtml(state)}</span>
       </div>
       <div class="queue-patient-list">${rows}</div>
     </article>`;
@@ -785,12 +790,16 @@ $("doctorFeedbackForm").addEventListener("submit", event => { event.preventDefau
 $("completeDoctorConsultation").addEventListener("click", () => saveDoctorConsultationRecord(true));
 function showDoctorView(view) {
   const appointmentsView = view === "appointments";
+  const availabilityView = view === "availability";
   $("doctorAppointmentsPanel").hidden = !appointmentsView;
   $("doctorRecordPanel").hidden = true;
-  $("doctorSettingsPanel").hidden = appointmentsView;
+  $("doctorSettingsPanel").hidden = appointmentsView || availabilityView;
+  $("doctorAvailabilityPanel").hidden = !availabilityView;
   $("doctorNavAppointments").classList.toggle("active", appointmentsView);
-  $("doctorNavSettings").classList.toggle("active", !appointmentsView);
-  if (!appointmentsView) loadDoctorSettingsForm();
+  $("doctorNavAvailability").classList.toggle("active", availabilityView);
+  $("doctorNavSettings").classList.toggle("active", !appointmentsView && !availabilityView);
+  if (availabilityView) loadDoctorAvailability();
+  if (view === "settings") loadDoctorSettingsForm();
 }
 function loadDoctorSettingsForm() {
   const doctor = doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId"));
@@ -800,7 +809,50 @@ function loadDoctorSettingsForm() {
   $("medicineFrequencyOptions").value = (settings.medicineFrequencyOptions || ["Once daily", "Twice daily", "Thrice daily", "As needed"]).join("\n");
   $("medicineFrequencySettings").hidden = !$("enableMedicineSection").checked;
 }
+function getCurrentDoctor() { return doctors.find(d => d.id === sessionStorage.getItem("clinicdeskDoctorId")); }
+function ensureDoctorAvailability(doctor) {
+  if (!doctor.availability) doctor.availability = { clockStatus:"out", clockInAt:null, clockOutAt:null, attendanceLog:[], weeklySchedule:[], leaveRequests:[] };
+  const a = doctor.availability; a.attendanceLog ||= []; a.weeklySchedule ||= []; a.leaveRequests ||= []; return a;
+}
+function loadDoctorAvailability() {
+  const doctor = getCurrentDoctor(); if (!doctor) return;
+  const a = ensureDoctorAvailability(doctor);
+  $("doctorAttendanceStatus").textContent = a.clockStatus === "in" ? "Clocked in · On duty" : "Not clocked in · Off duty";
+  $("doctorAttendanceSince").textContent = a.clockStatus === "in" ? `Since ${formatDateTime(a.clockInAt)}` : (a.clockOutAt ? `Last clocked out ${formatDateTime(a.clockOutAt)}` : "Clock in when you begin your clinic duty.");
+  $("doctorClockIn").disabled = a.clockStatus === "in"; $("doctorClockOut").disabled = a.clockStatus !== "in";
+  document.querySelectorAll(".weekly-day-row").forEach(row => {
+    const saved = a.weeklySchedule.find(day => day.day === row.dataset.day);
+    row.querySelector(".schedule-day-enabled").checked = !!saved?.enabled;
+    row.querySelector(".schedule-start").value = saved?.start || (row.dataset.day === "Saturday" || row.dataset.day === "Sunday" ? "09:00" : "09:00");
+    row.querySelector(".schedule-end").value = saved?.end || (row.dataset.day === "Saturday" || row.dataset.day === "Sunday" ? "13:00" : "17:00");
+    row.querySelector(".schedule-start").disabled = !saved?.enabled; row.querySelector(".schedule-end").disabled = !saved?.enabled;
+  });
+  const tbody = $("doctorLeaveRequests");
+  tbody.innerHTML = a.leaveRequests.length ? [...a.leaveRequests].sort((x,y) => new Date(y.createdAt)-new Date(x.createdAt)).map(r => `<tr><td>${escapeHtml(r.type)}</td><td>${escapeHtml(formatDate(r.start))} – ${escapeHtml(formatDate(r.end))}</td><td>${escapeHtml(r.reason || "—")}</td><td><span class="status-pill ${r.status === "Pending" ? "inactive" : ""}">${escapeHtml(r.status)}</span></td></tr>`).join("") : '<tr class="empty-row"><td colspan="4">No leave or holiday requests yet.</td></tr>';
+}
+$("doctorClockIn").addEventListener("click", () => {
+  const doctor = getCurrentDoctor(); if (!doctor) return; const a = ensureDoctorAvailability(doctor); if (a.clockStatus === "in") return;
+  const now = new Date().toISOString(); a.clockStatus = "in"; a.clockInAt = now; a.attendanceLog.push({type:"clock-in", at:now}); saveDemoState(); loadDoctorAvailability(); renderDoctorPortal(); showToast("You are now clocked in.");
+});
+$("doctorClockOut").addEventListener("click", () => {
+  const doctor = getCurrentDoctor(); if (!doctor) return; const a = ensureDoctorAvailability(doctor); if (a.clockStatus !== "in") return;
+  const now = new Date().toISOString(); a.clockStatus = "out"; a.clockOutAt = now; a.attendanceLog.push({type:"clock-out", at:now}); saveDemoState(); loadDoctorAvailability(); renderDoctorPortal(); showToast("You are now clocked out.");
+});
+document.querySelectorAll(".schedule-day-enabled").forEach(input => input.addEventListener("change", () => { const row=input.closest(".weekly-day-row"); row.querySelector(".schedule-start").disabled=!input.checked; row.querySelector(".schedule-end").disabled=!input.checked; }));
+$("saveDoctorSchedule").addEventListener("click", () => {
+  const doctor=getCurrentDoctor(); if(!doctor) return; const a=ensureDoctorAvailability(doctor);
+  const schedule=[...document.querySelectorAll(".weekly-day-row")].map(row=>({day:row.dataset.day,enabled:row.querySelector(".schedule-day-enabled").checked,start:row.querySelector(".schedule-start").value,end:row.querySelector(".schedule-end").value}));
+  const invalid=schedule.find(day=>day.enabled&&(!day.start||!day.end||day.end<=day.start)); if(invalid){showToast(`Check the working hours for ${invalid.day}. End time must be after start time.`);return;}
+  a.weeklySchedule=schedule; a.scheduleUpdatedAt=new Date().toISOString(); saveDemoState(); showToast("Your weekly working hours have been saved.");
+});
+$("doctorLeaveForm").addEventListener("submit", event => {
+  event.preventDefault(); const doctor=getCurrentDoctor(); if(!doctor) return; const start=$("doctorLeaveStart").value,end=$("doctorLeaveEnd").value;
+  if(end<start){showToast("The leave end date cannot be before the start date.");return;}
+  const a=ensureDoctorAvailability(doctor); a.leaveRequests.push({id:`leave-${Date.now()}`,type:$("doctorLeaveType").value,start,end,reason:$("doctorLeaveReason").value.trim(),status:"Pending",createdAt:new Date().toISOString()});
+  saveDemoState(); $("doctorLeaveForm").reset(); loadDoctorAvailability(); showToast("Leave / holiday request sent to clinic admin.");
+});
 $("doctorNavAppointments").addEventListener("click", () => showDoctorView("appointments"));
+$("doctorNavAvailability").addEventListener("click", () => showDoctorView("availability"));
 $("doctorNavSettings").addEventListener("click", () => showDoctorView("settings"));
 $("enableMedicineSection").addEventListener("change", event => { $("medicineFrequencySettings").hidden = !event.target.checked; });
 $("saveDoctorSettings").addEventListener("click", () => {
@@ -819,8 +871,8 @@ function refreshSharedDemoState() {
     if (Array.isArray(latest.appointments)) appointments = latest.appointments;
     if (Array.isArray(latest.doctors)) doctors = latest.doctors;
     if (latest.appointmentSequence) appointmentSequence = latest.appointmentSequence;
-    if (sessionStorage.getItem("clinicdeskDemoRole") === "doctor") renderDoctorPortal();
-    else if (sessionStorage.getItem("clinicdeskDemoRole") === "receptionist") { renderAppointments(); if (currentAppointment) { const updated = appointments.find(a => a.id === currentAppointment.id); if (updated) { currentAppointment = updated; renderReceptionClinicalFeedback(updated); } } }
+    if (sessionStorage.getItem("clinicdeskDemoRole") === "doctor") { renderDoctorPortal(); if ($("doctorAvailabilityPanel") && !$("doctorAvailabilityPanel").hidden) loadDoctorAvailability(); }
+    else if (sessionStorage.getItem("clinicdeskDemoRole") === "receptionist") { renderAppointments(); renderAdminDoctorAvailability(); if (currentAppointment) { const updated = appointments.find(a => a.id === currentAppointment.id); if (updated) { currentAppointment = updated; renderReceptionClinicalFeedback(updated); } } }
   } catch (error) { console.warn("Could not refresh ClinicDesk demo data", error); }
 }
 window.addEventListener("storage", event => { if (event.key === STORAGE_KEY) refreshSharedDemoState(); });
@@ -920,7 +972,39 @@ function renderDoctors() {
     </tr>`).join("");
   document.querySelectorAll("[data-edit-doctor]").forEach(btn => btn.addEventListener("click", () => editDoctor(btn.dataset.editDoctor)));
   document.querySelectorAll("[data-toggle-doctor]").forEach(btn => btn.addEventListener("click", () => toggleDoctor(btn.dataset.toggleDoctor)));
+  renderAdminDoctorAvailability();
   if (typeof renderDoctorQueues === "function") renderDoctorQueues();
+}
+function formatScheduleSummary(schedule = []) {
+  const active = schedule.filter(day => day.enabled);
+  if (!active.length) return "Not configured";
+  return active.map(day => `${day.day.slice(0,3)} ${day.start}-${day.end}`).join(", ");
+}
+function renderAdminDoctorAvailability() {
+  const body = $("adminDoctorAvailabilityTable");
+  const requestsBody = $("adminLeaveRequestsTable");
+  if (!body || !requestsBody) return;
+  body.innerHTML = doctors.map(d => {
+    const a = d.availability || {};
+    const pending = (a.leaveRequests || []).filter(r => r.status === "Pending").length;
+    const status = a.clockStatus === "in" ? "Clocked in" : "Off duty";
+    const stamp = a.clockStatus === "in" ? (a.clockInAt ? formatDateTime(a.clockInAt) : "—") : (a.clockOutAt ? `Out ${formatDateTime(a.clockOutAt)}` : "Not recorded");
+    return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td><span class="status-pill ${a.clockStatus === "in" ? "" : "inactive"}">${status}</span></td><td>${escapeHtml(stamp)}</td><td>${escapeHtml(formatScheduleSummary(a.weeklySchedule || []))}</td><td>${pending}</td></tr>`;
+  }).join("") || '<tr class="empty-row"><td colspan="5">No doctors configured.</td></tr>';
+  const allRequests = doctors.flatMap(d => (d.availability?.leaveRequests || []).map(r => ({doctor:d, request:r}))).sort((a,b) => new Date(b.request.createdAt || 0) - new Date(a.request.createdAt || 0));
+  requestsBody.innerHTML = allRequests.length ? allRequests.map(({doctor,request}) => `<tr><td><strong>${escapeHtml(doctor.name)}</strong></td><td>${escapeHtml(request.type)}</td><td>${escapeHtml(formatDate(request.start))} – ${escapeHtml(formatDate(request.end))}</td><td>${escapeHtml(request.reason || "—")}</td><td>${request.status === "Pending" ? `<button class="table-action" data-leave-decision="Approved" data-doctor-id="${escapeHtml(doctor.id)}" data-request-id="${escapeHtml(request.id)}">Approve</button> <button class="table-action danger" data-leave-decision="Declined" data-doctor-id="${escapeHtml(doctor.id)}" data-request-id="${escapeHtml(request.id)}">Decline</button>` : `<span class="status-pill ${request.status === "Approved" ? "" : "inactive"}">${escapeHtml(request.status)}</span>`}</td></tr>`).join("") : '<tr class="empty-row"><td colspan="5">No leave requests submitted.</td></tr>';
+  requestsBody.querySelectorAll("[data-leave-decision]").forEach(button => button.addEventListener("click", () => {
+    const doctor = doctors.find(d => d.id === button.dataset.doctorId);
+    const request = doctor?.availability?.leaveRequests?.find(r => r.id === button.dataset.requestId);
+    if (!request) return;
+    request.status = button.dataset.leaveDecision; request.reviewedAt = new Date().toISOString();
+    saveDemoState(); renderAdminDoctorAvailability(); showToast(`${doctor.name}'s request ${request.status.toLowerCase()}.`);
+  }));
+}
+function formatDateTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return `${date.toLocaleDateString("en-IN")} ${date.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"})}`;
 }
 function editDoctor(id) {
   const d = doctors.find(item => item.id === id);
