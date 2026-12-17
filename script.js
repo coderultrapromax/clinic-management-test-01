@@ -170,6 +170,9 @@ function localDateInputValue(date = new Date()) {
 }
 function setLocalAppointmentDate(force = false) {
   if (force || !$("appointmentDate").value) $("appointmentDate").value = localDateInputValue();
+  // Every fresh visit to the appointment form starts with automatic registration time enabled.
+  $("autoRegistrationTime").checked = true;
+  updateRegistrationTimeControl();
   updateRegistrationClock();
 }
 function formatLongLocalDate(date = new Date()) {
@@ -179,7 +182,24 @@ function updateCurrentDateLabel() {
   $("currentDateLabel").textContent = formatLongLocalDate();
 }
 function updateRegistrationClock() {
-  $("registrationTime").value = formatTime(new Date());
+  if ($("autoRegistrationTime").checked) {
+    const now = new Date();
+    $("registrationTime").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
+}
+function updateRegistrationTimeControl() {
+  const automatic = $("autoRegistrationTime").checked;
+  const input = $("registrationTime");
+  input.disabled = automatic;
+  input.required = true;
+  $("registrationTimeHelp").textContent = automatic
+    ? "Current device time is captured automatically when you create the appointment. Uncheck the option above to enter a time from your paper register."
+    : "Enter the registration time you originally wrote down. This time will be saved with the appointment; the actual data-entry timestamp is retained separately.";
+  if (automatic) updateRegistrationClock();
+  else if (!input.value || input.value === "--:--") {
+    const now = new Date();
+    input.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
 }
 function showAppointmentForm() { if (currentPage() === "new-appointment") configurePageView(); else location.hash = "new-appointment"; window.scrollTo({ top: 0, behavior: "smooth" }); }
 function showOverview() { if (currentPage() === "overview") configurePageView(); else location.hash = "overview"; window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -233,7 +253,13 @@ function getAppointmentQueueTime(appointment) {
   if (appointment.consultationTime) {
     return localDateTimeValue(appointment.appointmentDate, appointment.consultationTime).getTime();
   }
+  if (appointment.registrationTime) {
+    return localDateTimeValue(appointment.appointmentDate, appointment.registrationTime).getTime();
+  }
   return new Date(appointment.createdAt).getTime();
+}
+function getRegistrationTimeLabel(appointment) {
+  return appointment.registrationTime || formatTime(appointment.createdAt);
 }
 function refreshScheduledAppointments() {
   const now = Date.now();
@@ -253,6 +279,7 @@ function formData() {
   const createdAt = new Date();
   data.id = makeAppointmentId(createdAt);
   data.createdAt = createdAt.toISOString();
+  data.registrationTime = $("registrationTime").value || formatTime(createdAt);
   data.consultationTime = $("useConsultationTime").checked ? $("consultationTime").value : "";
   data.consultationDuration = Math.max(1, Number(data.consultationDuration || DEFAULT_CONSULTATION_MINUTES));
   const queueTime = data.consultationTime
@@ -268,6 +295,7 @@ function formData() {
 
 appointmentForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  if ($("autoRegistrationTime").checked) updateRegistrationClock();
   if (!appointmentForm.reportValidity()) return;
   if ($("useConsultationTime").checked) {
     const selected = localDateTimeValue($("appointmentDate").value, $("consultationTime").value);
@@ -285,7 +313,7 @@ appointmentForm.addEventListener("submit", (event) => {
   $("createdPatientName").textContent = currentAppointment.patientName;
   $("createdDoctor").textContent = currentAppointment.doctor;
   $("createdDate").textContent = formatDate(currentAppointment.appointmentDate);
-  $("createdTime").textContent = formatTime(currentAppointment.createdAt);
+  $("createdTime").textContent = getRegistrationTimeLabel(currentAppointment);
   if ($("createdConsultationTime")) $("createdConsultationTime").textContent = currentAppointment.consultationTime || "Based on registration time";
   if ($("createdDuration")) $("createdDuration").textContent = `${Number(currentAppointment.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`;
   renderReceptionClinicalFeedback(currentAppointment);
@@ -355,7 +383,7 @@ function renderDoctorQueues() {
       const queueIndex = waitingList.findIndex(w => w.id === a.id);
       const aheadCount = Math.max(0, queueIndex);
       const ahead = (current ? remaining : 0) + waitingList.slice(0, aheadCount).reduce((sum, patient) => sum + Math.max(1, Number(patient.consultationDuration || DEFAULT_CONSULTATION_MINUTES)), 0);
-      const scheduledLabel = a.consultationTime ? `Scheduled ${escapeHtml(a.consultationTime)}` : `Registered ${escapeHtml(formatTime(a.createdAt))}`;
+      const scheduledLabel = a.consultationTime ? `Scheduled ${escapeHtml(a.consultationTime)}` : `Registered ${escapeHtml(getRegistrationTimeLabel(a))}`;
       const earlierPatientAhead = waitingList.some(other => other.id !== a.id &&
         (getAppointmentQueueTime(other) < getAppointmentQueueTime(a) ||
           (getAppointmentQueueTime(other) === getAppointmentQueueTime(a) && new Date(other.createdAt).getTime() < new Date(a.createdAt).getTime())));
@@ -366,7 +394,7 @@ function renderDoctorQueues() {
           <span class="queue-patient-name">${escapeHtml(a.patientName)}</span>
           <span class="queue-position">${isConsulting ? "NOW" : isScheduled ? "SCHEDULED" : `#${queueIndex + 1} IN QUEUE`}</span>
         </div>
-        <div class="queue-patient-meta">${escapeHtml(a.id)} · ${scheduledLabel} · Registered ${escapeHtml(formatTime(a.createdAt))}</div>
+        <div class="queue-patient-meta">${escapeHtml(a.id)} · ${scheduledLabel} · Entered ${escapeHtml(formatTime(a.createdAt))}</div>
         ${isConsulting
           ? `<div class="queue-estimate">Started ${escapeHtml(formatTime(a.consultationStartedAt))} · Approx. ${remaining} min remaining</div>`
           : isScheduled
@@ -596,7 +624,7 @@ function renderAppointments() {
       <td>${escapeHtml(a.patientName)}<br><small>${escapeHtml(a.phone)}</small></td>
       <td>${escapeHtml(a.doctor)}</td>
       <td>${escapeHtml(formatDate(a.appointmentDate))}</td>
-      <td>${escapeHtml(formatTime(a.createdAt))}</td>
+      <td>${escapeHtml(getRegistrationTimeLabel(a))}</td>
       <td>${escapeHtml(a.reason)}</td>
       <td>${escapeHtml(a.paymentMode)}<br><small>${escapeHtml(a.paymentStatus || "Pending")} · ${money(a.fee)}</small></td>
       <td><small>${escapeHtml((a.queueStatus || "scheduled").replace("-", " "))}</small></td>
@@ -679,7 +707,7 @@ function renderDoctorPortal() {
   list.innerHTML = own.length ? own.map(a => {
     const status = getDoctorFacingAppointmentStatus(a);
     return `<article class="doctor-appointment-row">
-    <div class="doctor-appointment-main"><strong>${escapeHtml(a.patientName)}</strong><small>${escapeHtml(a.id)} · ${escapeHtml(formatDate(a.appointmentDate))} · Registered ${escapeHtml(formatTime(a.createdAt))}</small><p>${escapeHtml(a.reason || "No reason recorded")}</p></div>
+    <div class="doctor-appointment-main"><strong>${escapeHtml(a.patientName)}</strong><small>${escapeHtml(a.id)} · ${escapeHtml(formatDate(a.appointmentDate))} · Registered ${escapeHtml(getRegistrationTimeLabel(a))}</small><p>${escapeHtml(a.reason || "No reason recorded")}</p></div>
     <div class="doctor-appointment-side"><span class="status-pill ${status.className}">${escapeHtml(status.label)}</span><button class="secondary-button doctor-open-record" type="button" data-doctor-record="${escapeHtml(a.id)}">${a.clinicalRecord ? "View / edit record" : "Open patient"}</button></div>
   </article>`;
   }).join("") : '<p class="queue-empty">No appointments have been assigned to you yet.</p>';
@@ -806,7 +834,7 @@ function showConfirmationForCurrent() {
   $("createdPatientName").textContent = currentAppointment.patientName;
   $("createdDoctor").textContent = currentAppointment.doctor;
   $("createdDate").textContent = formatDate(currentAppointment.appointmentDate);
-  $("createdTime").textContent = formatTime(currentAppointment.createdAt);
+  $("createdTime").textContent = getRegistrationTimeLabel(currentAppointment);
   if ($("createdConsultationTime")) $("createdConsultationTime").textContent = currentAppointment.consultationTime || "Based on registration time";
   if ($("createdDuration")) $("createdDuration").textContent = `${Number(currentAppointment.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`;
   renderReceptionClinicalFeedback(currentAppointment);
@@ -824,7 +852,7 @@ $("printFormButton").addEventListener("click", () => {
     <h2 class="print-title">Appointment details</h2>
     <div class="print-grid">
       ${printField("Appointment ID",a.id)}${printField("Appointment date",formatDate(a.appointmentDate))}
-      ${printField("Registered at",formatTime(a.createdAt))}${printField("Consultation time",a.consultationTime || "At registration / queue order")}
+      ${printField("Registered at",getRegistrationTimeLabel(a))}${printField("Entered into system at",formatTime(a.createdAt))}${printField("Consultation time",a.consultationTime || "At registration / queue order")}
       ${printField("Consultation duration",`${Number(a.consultationDuration || DEFAULT_CONSULTATION_MINUTES)} minutes`)}
       ${printField("Patient name",a.patientName)}${printField("Phone number",a.phone)}
       ${printField("Age",a.age ? a.age+" years" : "—")}${printField("Assigned doctor",a.doctor)}
@@ -953,6 +981,8 @@ $("doctorForm").addEventListener("submit", event => {
 $("cancelDoctorEdit").addEventListener("click", closeDoctorForm);
 $("navSettings").addEventListener("click", () => navigateReceptionistPage("settings"));
 // Optional same-day consultation time. Registration time remains the actual device timestamp.
+const autoRegistrationTime = $("autoRegistrationTime");
+autoRegistrationTime.addEventListener("change", updateRegistrationTimeControl);
 const useConsultationTime = $("useConsultationTime");
 const consultationTimeWrap = $("consultationTimeWrap");
 const consultationTimeInput = $("consultationTime");
@@ -975,6 +1005,8 @@ $("appointmentDate").addEventListener("change", updateConsultationTimeControl);
 appointmentForm.addEventListener("reset", () => {
   window.setTimeout(() => {
     useConsultationTime.checked = false;
+    autoRegistrationTime.checked = true;
+    updateRegistrationTimeControl();
     updateConsultationTimeControl();
   }, 0);
 });
