@@ -178,7 +178,12 @@
                       <small>Used to calculate the estimated waiting time.</small>
                     </div>
                   </div>
-                  <div class="field"><label for="registrationTime">Registration time (device local)</label><input id="registrationTime" type="text" readonly aria-readonly="true" value="--:--" /><small>Automatically captured when the appointment is created (24-hour format).</small></div>
+                  <div class="field registration-time-field">
+                    <label class="time-toggle registration-auto-toggle" for="autoRegistrationTime"><input id="autoRegistrationTime" type="checkbox" checked /> Automatically use current registration time</label>
+                    <label for="registrationTime">Registration time (24-hour format)</label>
+                    <input id="registrationTime" name="registrationTime" type="time" value="" required disabled />
+                    <small id="registrationTimeHelp">Current device time is captured automatically when you create the appointment. Uncheck the option above to enter a time from your paper register.</small>
+                  </div>
                   <div class="field"><label for="doctor">Assign doctor <b>*</b></label><select id="doctor" name="doctor" required><option value="">Select a doctor</option></select></div>
                   <div class="field span-2"><label for="reason">Reason for visit <b>*</b></label><textarea id="reason" name="reason" rows="3" placeholder="Record the reason as described by the patient. Do not enter a diagnosis here." required></textarea><small>Patient-stated complaint only. The doctor will enter the clinical diagnosis.</small></div>
                 </div>
