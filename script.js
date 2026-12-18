@@ -37,6 +37,7 @@ const savedState = (() => {
 let appointments = Array.isArray(savedState.appointments) ? savedState.appointments : [];
 let currentAppointment = null;
 let appointmentSequence = Number(savedState.appointmentSequence || (appointments.length + 1));
+let notifications = Array.isArray(savedState.notifications) ? savedState.notifications : [];
 const DEFAULT_CONSULTATION_MINUTES = 5;
 let doctors = Array.isArray(savedState.doctors) ? savedState.doctors : [
   { id: "doc-1", name: "Dr. A", speciality: "General Physician", fee: 500, phone: "", active: true },
@@ -54,7 +55,8 @@ doctors.forEach((doctor, index) => {
   if (!Array.isArray(doctor.settings.medicineFrequencyOptions) || !doctor.settings.medicineFrequencyOptions.length) doctor.settings.medicineFrequencyOptions = ["Once daily", "Twice daily", "Thrice daily", "As needed"];
 });
 function saveDemoState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ appointments, doctors, appointmentSequence }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ appointments, doctors, appointmentSequence, notifications }));
+  if (typeof renderNotifications === "function") renderNotifications();
 }
 function currentPage() {
   const route = (location.hash || "#overview").slice(1).toLowerCase();
@@ -241,6 +243,94 @@ function showToast(message) {
   toast.classList.add("show");
   window.setTimeout(() => toast.classList.remove("show"), 2800);
 }
+function addNotification(title, message, type = "general", relatedId = "") {
+  const item = { id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, title, message, type, relatedId, createdAt: new Date().toISOString(), read: false, remindAt: null };
+  notifications.unshift(item);
+  notifications = notifications.slice(0, 100);
+  saveDemoState();
+  return item;
+}
+function visibleNotifications() {
+  const now = Date.now();
+  return notifications.filter(item => !item.remindAt || new Date(item.remindAt).getTime() <= now);
+}
+function renderNotifications() {
+  const list = $("notificationList"), count = $("notificationCount"), summary = $("notificationSummary");
+  if (!list || !count || !summary) return;
+  const visible = visibleNotifications();
+  const unread = visible.filter(item => !item.read).length;
+  count.textContent = unread > 99 ? "99+" : String(unread);
+  count.hidden = unread === 0;
+  $("notificationBell").classList.toggle("has-unread", unread > 0);
+  summary.textContent = unread ? `${unread} unread notification${unread === 1 ? "" : "s"}` : "You're all caught up.";
+  if (!visible.length) { list.innerHTML = '<p class="notification-empty">No notifications right now. New doctor updates and follow-up reminders will appear here.</p>'; return; }
+  list.innerHTML = visible.map(item => `
+    <article class="notification-item ${item.read ? "is-read" : "is-unread"}" data-notification-id="${escapeHtml(item.id)}">
+      <div class="notification-item-main"><span class="notification-dot" aria-hidden="true"></span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${escapeHtml(formatDateTime(item.createdAt))}${item.remindAt ? ` · Reminded ${escapeHtml(formatDateTime(item.remindAt))}` : ""}</small></div></div>
+      <div class="notification-actions"><button class="notification-kebab" type="button" aria-label="Notification options" data-notification-menu="${escapeHtml(item.id)}">⋮</button>
+        <div class="notification-menu" data-notification-menu-panel="${escapeHtml(item.id)}" hidden>
+          <button type="button" data-notification-action="${item.read ? "unread" : "read"}" data-notification-id="${escapeHtml(item.id)}">Mark as ${item.read ? "unread" : "read"}</button>
+          <label class="remind-label">Remind me later<select data-reminder-select="${escapeHtml(item.id)}"><option value="">Choose reminder…</option><option value="30">In 30 minutes</option><option value="60">In 1 hour</option><option value="120">In 2 hours</option><option value="240">In 4 hours</option><option value="custom">Custom…</option></select></label>
+          <input class="custom-reminder-time" type="datetime-local" data-custom-reminder="${escapeHtml(item.id)}" hidden />
+        </div>
+      </div>
+    </article>`).join("");
+}
+function ensureWeeklyFollowupNotification() {
+  if (typeof getFollowUpItems !== "function") return;
+  const now = new Date();
+  const weekStart = new Date(now); weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const weekKey = localDateInputValue(weekStart);
+  if (notifications.some(n => n.type === "weekly-followup" && n.relatedId === weekKey)) return;
+  const today = localDateInputValue(now), endDate = new Date(now); endDate.setDate(now.getDate() + 7);
+  const end = localDateInputValue(endDate);
+  const due = getFollowUpItems().filter(x => x.status !== "Completed" && x.date <= end);
+  if (!due.length) return;
+  const overdue = due.filter(x => x.date < today).length;
+  const upcoming = due.length - overdue;
+  addNotification("Weekly follow-up reminder", `${due.length} patient follow-up${due.length === 1 ? "" : "s"} need attention this week (${upcoming} upcoming, ${overdue} overdue). Review the Follow-ups page.`, "weekly-followup", weekKey);
+}
+$("notificationBell")?.addEventListener("click", () => {
+  const panel = $("notificationsPanel"), opening = panel.hidden;
+  panel.hidden = !opening; $("notificationBell").setAttribute("aria-expanded", String(opening));
+  if (opening) renderNotifications();
+});
+$("markAllNotificationsRead")?.addEventListener("click", () => { visibleNotifications().forEach(item => item.read = true); saveDemoState(); });
+$("notificationList")?.addEventListener("click", event => {
+  const menuButton = event.target.closest("[data-notification-menu]");
+  if (menuButton) {
+    const id = menuButton.dataset.notificationMenu;
+    const panel = document.querySelector(`[data-notification-menu-panel="${CSS.escape(id)}"]`);
+    document.querySelectorAll(".notification-menu").forEach(menu => { if (menu !== panel) menu.hidden = true; });
+    if (panel) panel.hidden = !panel.hidden;
+    return;
+  }
+  const action = event.target.closest("[data-notification-action]");
+  if (action) {
+    const item = notifications.find(n => n.id === action.dataset.notificationId); if (!item) return;
+    item.read = action.dataset.notificationAction === "read"; saveDemoState(); return;
+  }
+});
+$("notificationList")?.addEventListener("change", event => {
+  const select = event.target.closest("[data-reminder-select]"); if (!select) return;
+  const item = notifications.find(n => n.id === select.dataset.reminderSelect); if (!item) return;
+  if (select.value === "custom") {
+    const input = document.querySelector(`[data-custom-reminder="${CSS.escape(item.id)}"]`);
+    if (input) { input.hidden = false; input.min = new Date(Date.now() + 60000).toISOString().slice(0,16); input.focus(); }
+    return;
+  }
+  if (select.value) { item.remindAt = new Date(Date.now() + Number(select.value) * 60000).toISOString(); item.read = true; saveDemoState(); showToast("Reminder scheduled."); }
+});
+$("notificationList")?.addEventListener("change", event => {
+  const input = event.target.closest("[data-custom-reminder]"); if (!input || !input.value) return;
+  const item = notifications.find(n => n.id === input.dataset.customReminder); if (!item) return;
+  const when = new Date(input.value);
+  if (when <= new Date()) { showToast("Choose a future reminder time."); input.value = ""; return; }
+  item.remindAt = when.toISOString(); item.read = true; saveDemoState(); showToast("Custom reminder scheduled.");
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".notifications-wrap")) { const panel = $("notificationsPanel"); if (panel) panel.hidden = true; $("notificationBell")?.setAttribute("aria-expanded", "false"); }
+});
 function money(value) {
   return "₹" + (Number(value || 0)).toLocaleString("en-IN");
 }
@@ -832,24 +922,24 @@ function loadDoctorAvailability() {
 }
 $("doctorClockIn").addEventListener("click", () => {
   const doctor = getCurrentDoctor(); if (!doctor) return; const a = ensureDoctorAvailability(doctor); if (a.clockStatus === "in") return;
-  const now = new Date().toISOString(); a.clockStatus = "in"; a.clockInAt = now; a.attendanceLog.push({type:"clock-in", at:now}); saveDemoState(); loadDoctorAvailability(); renderDoctorPortal(); showToast("You are now clocked in.");
+  const now = new Date().toISOString(); a.clockStatus = "in"; a.clockInAt = now; a.attendanceLog.push({type:"clock-in", at:now}); saveDemoState(); addNotification("Doctor clocked in", `${doctor.name} clocked in at ${formatTime(now)}.`, "attendance", doctor.id); loadDoctorAvailability(); renderDoctorPortal(); showToast("You are now clocked in.");
 });
 $("doctorClockOut").addEventListener("click", () => {
   const doctor = getCurrentDoctor(); if (!doctor) return; const a = ensureDoctorAvailability(doctor); if (a.clockStatus !== "in") return;
-  const now = new Date().toISOString(); a.clockStatus = "out"; a.clockOutAt = now; a.attendanceLog.push({type:"clock-out", at:now}); saveDemoState(); loadDoctorAvailability(); renderDoctorPortal(); showToast("You are now clocked out.");
+  const now = new Date().toISOString(); a.clockStatus = "out"; a.clockOutAt = now; a.attendanceLog.push({type:"clock-out", at:now}); saveDemoState(); addNotification("Doctor clocked out", `${doctor.name} clocked out at ${formatTime(now)}.`, "attendance", doctor.id); loadDoctorAvailability(); renderDoctorPortal(); showToast("You are now clocked out.");
 });
 document.querySelectorAll(".schedule-day-enabled").forEach(input => input.addEventListener("change", () => { const row=input.closest(".weekly-day-row"); row.querySelector(".schedule-start").disabled=!input.checked; row.querySelector(".schedule-end").disabled=!input.checked; }));
 $("saveDoctorSchedule").addEventListener("click", () => {
   const doctor=getCurrentDoctor(); if(!doctor) return; const a=ensureDoctorAvailability(doctor);
   const schedule=[...document.querySelectorAll(".weekly-day-row")].map(row=>({day:row.dataset.day,enabled:row.querySelector(".schedule-day-enabled").checked,start:row.querySelector(".schedule-start").value,end:row.querySelector(".schedule-end").value}));
   const invalid=schedule.find(day=>day.enabled&&(!day.start||!day.end||day.end<=day.start)); if(invalid){showToast(`Check the working hours for ${invalid.day}. End time must be after start time.`);return;}
-  a.weeklySchedule=schedule; a.scheduleUpdatedAt=new Date().toISOString(); saveDemoState(); showToast("Your weekly working hours have been saved.");
+  a.weeklySchedule=schedule; a.scheduleUpdatedAt=new Date().toISOString(); saveDemoState(); addNotification("Doctor schedule updated", `${doctor.name} updated their typical weekly working hours.`, "schedule", doctor.id); showToast("Your weekly working hours have been saved.");
 });
 $("doctorLeaveForm").addEventListener("submit", event => {
   event.preventDefault(); const doctor=getCurrentDoctor(); if(!doctor) return; const start=$("doctorLeaveStart").value,end=$("doctorLeaveEnd").value;
   if(end<start){showToast("The leave end date cannot be before the start date.");return;}
   const a=ensureDoctorAvailability(doctor); a.leaveRequests.push({id:`leave-${Date.now()}`,type:$("doctorLeaveType").value,start,end,reason:$("doctorLeaveReason").value.trim(),status:"Pending",createdAt:new Date().toISOString()});
-  saveDemoState(); $("doctorLeaveForm").reset(); loadDoctorAvailability(); showToast("Leave / holiday request sent to clinic admin.");
+  saveDemoState(); addNotification("New doctor leave request", `${doctor.name} submitted ${$("doctorLeaveType").value.toLowerCase()} for ${formatDate(start)} to ${formatDate(end)}.`, "leave", doctor.id); $("doctorLeaveForm").reset(); loadDoctorAvailability(); showToast("Leave / holiday request sent to clinic admin.");
 });
 $("doctorNavAppointments").addEventListener("click", () => showDoctorView("appointments"));
 $("doctorNavAvailability").addEventListener("click", () => showDoctorView("availability"));
@@ -980,6 +1070,51 @@ function formatScheduleSummary(schedule = []) {
   if (!active.length) return "Not configured";
   return active.map(day => `${day.day.slice(0,3)} ${day.start}-${day.end}`).join(", ");
 }
+function getWorkedMinutesToday(doctor) {
+  const log = [...(doctor.availability?.attendanceLog || [])]
+    .filter(entry => entry.at && localDateInputValue(new Date(entry.at)) === localDateInputValue())
+    .sort((a,b) => new Date(a.at) - new Date(b.at));
+  let open = null, total = 0;
+  for (const entry of log) {
+    if (entry.type === "clock-in") open = new Date(entry.at);
+    else if (entry.type === "clock-out" && open) { total += Math.max(0, new Date(entry.at) - open); open = null; }
+  }
+  if (open) total += Math.max(0, Date.now() - open.getTime());
+  if (!log.length && doctor.availability?.clockStatus === "in" && doctor.availability.clockInAt && localDateInputValue(new Date(doctor.availability.clockInAt)) === localDateInputValue()) total = Math.max(0, Date.now() - new Date(doctor.availability.clockInAt).getTime());
+  const minutes = Math.floor(total / 60000);
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2,"0")}m`;
+}
+function standardizeDoctorAttendance(doctorId) {
+  const doctor = doctors.find(d => d.id === doctorId); if (!doctor) return;
+  const a = doctor.availability || (doctor.availability = {clockStatus:"out",clockInAt:null,clockOutAt:null,attendanceLog:[],weeklySchedule:[],leaveRequests:[]});
+  a.attendanceLog ||= [];
+  const today = localDateInputValue();
+  const alreadyLogged = a.attendanceLog.some(entry => entry.type === "clock-in" && entry.at && localDateInputValue(new Date(entry.at)) === today);
+  if (alreadyLogged || (a.clockStatus === "in" && a.clockInAt && localDateInputValue(new Date(a.clockInAt)) === today)) {
+    showToast(`${doctor.name} already has a clock-in record for today.`); return;
+  }
+  const now = new Date();
+  const suggested = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  const clockIn = prompt(`Enter ${doctor.name}'s actual clock-in time (24-hour HH:MM):`, suggested);
+  if (clockIn === null) return;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(clockIn.trim())) { showToast("Enter clock-in time in HH:MM format."); return; }
+  const clockInAt = localDateTimeValue(today, clockIn.trim()).toISOString();
+  const clockOut = prompt("Enter clock-out time if the doctor has finished duty. Leave blank if still on duty:", "");
+  if (clockOut === null) return;
+  if (clockOut.trim() && !/^([01]\d|2[0-3]):[0-5]\d$/.test(clockOut.trim())) { showToast("Enter clock-out time in HH:MM format, or leave it blank."); return; }
+  if (clockOut.trim() && clockOut.trim() <= clockIn.trim()) { showToast("Clock-out time must be later than clock-in time."); return; }
+  a.attendanceLog.push({type:"clock-in",at:clockInAt,source:"admin-correction",correctedAt:now.toISOString()});
+  a.clockInAt = clockInAt;
+  if (clockOut.trim()) {
+    const clockOutAt = localDateTimeValue(today, clockOut.trim()).toISOString();
+    a.attendanceLog.push({type:"clock-out",at:clockOutAt,source:"admin-correction",correctedAt:now.toISOString()});
+    a.clockOutAt = clockOutAt; a.clockStatus = "out";
+  } else { a.clockOutAt = null; a.clockStatus = "in"; }
+  saveDemoState();
+  addNotification("Attendance standardized", `${doctor.name}'s attendance for ${formatDate(today)} was corrected by reception.`, "attendance-correction", doctor.id);
+  renderAdminDoctorAvailability(); renderDoctorQueues();
+  showToast(`${doctor.name}'s attendance has been standardized.`);
+}
 function renderAdminDoctorAvailability() {
   const body = $("adminDoctorAvailabilityTable");
   const requestsBody = $("adminLeaveRequestsTable");
@@ -989,8 +1124,10 @@ function renderAdminDoctorAvailability() {
     const pending = (a.leaveRequests || []).filter(r => r.status === "Pending").length;
     const status = a.clockStatus === "in" ? "Clocked in" : "Off duty";
     const stamp = a.clockStatus === "in" ? (a.clockInAt ? formatDateTime(a.clockInAt) : "—") : (a.clockOutAt ? `Out ${formatDateTime(a.clockOutAt)}` : "Not recorded");
-    return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td><span class="status-pill ${a.clockStatus === "in" ? "" : "inactive"}">${status}</span></td><td>${escapeHtml(stamp)}</td><td>${escapeHtml(formatScheduleSummary(a.weeklySchedule || []))}</td><td>${pending}</td></tr>`;
-  }).join("") || '<tr class="empty-row"><td colspan="5">No doctors configured.</td></tr>';
+    const worked = getWorkedMinutesToday(d);
+    return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td><span class="status-pill ${a.clockStatus === "in" ? "" : "inactive"}">${status}</span></td><td>${escapeHtml(stamp)}</td><td><strong class="worked-duration">${worked}</strong></td><td>${escapeHtml(formatScheduleSummary(a.weeklySchedule || []))}</td><td>${pending}</td><td><button class="table-action" type="button" data-standardize-attendance="${escapeHtml(d.id)}">Standardize</button></td></tr>`;
+  }).join("") || '<tr class="empty-row"><td colspan="7">No doctors configured.</td></tr>';
+  body.querySelectorAll("[data-standardize-attendance]").forEach(button => button.addEventListener("click", () => standardizeDoctorAttendance(button.dataset.standardizeAttendance)));
   const allRequests = doctors.flatMap(d => (d.availability?.leaveRequests || []).map(r => ({doctor:d, request:r}))).sort((a,b) => new Date(b.request.createdAt || 0) - new Date(a.request.createdAt || 0));
   requestsBody.innerHTML = allRequests.length ? allRequests.map(({doctor,request}) => `<tr><td><strong>${escapeHtml(doctor.name)}</strong></td><td>${escapeHtml(request.type)}</td><td>${escapeHtml(formatDate(request.start))} – ${escapeHtml(formatDate(request.end))}</td><td>${escapeHtml(request.reason || "—")}</td><td>${request.status === "Pending" ? `<button class="table-action" data-leave-decision="Approved" data-doctor-id="${escapeHtml(doctor.id)}" data-request-id="${escapeHtml(request.id)}">Approve</button> <button class="table-action danger" data-leave-decision="Declined" data-doctor-id="${escapeHtml(doctor.id)}" data-request-id="${escapeHtml(request.id)}">Decline</button>` : `<span class="status-pill ${request.status === "Approved" ? "" : "inactive"}">${escapeHtml(request.status)}</span>`}</td></tr>`).join("") : '<tr class="empty-row"><td colspan="5">No leave requests submitted.</td></tr>';
   requestsBody.querySelectorAll("[data-leave-decision]").forEach(button => button.addEventListener("click", () => {
@@ -998,9 +1135,10 @@ function renderAdminDoctorAvailability() {
     const request = doctor?.availability?.leaveRequests?.find(r => r.id === button.dataset.requestId);
     if (!request) return;
     request.status = button.dataset.leaveDecision; request.reviewedAt = new Date().toISOString();
-    saveDemoState(); renderAdminDoctorAvailability(); showToast(`${doctor.name}'s request ${request.status.toLowerCase()}.`);
+    saveDemoState(); addNotification("Leave request reviewed", `${doctor.name}'s ${request.type.toLowerCase()} request was ${request.status.toLowerCase()}.`, "leave-decision", doctor.id); renderAdminDoctorAvailability(); showToast(`${doctor.name}'s request ${request.status.toLowerCase()}.`);
   }));
 }
+
 function formatDateTime(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -1126,10 +1264,26 @@ window.setInterval(() => {
     else if (currentPage() === "follow-ups") renderFollowUps();
     else if (currentPage() === "fees") renderFeeDashboard();
     if (currentPage() === "new-appointment") updateRegistrationClock();
+    if (currentPage() === "settings") renderAdminDoctorAvailability();
+    ensureWeeklyFollowupNotification();
+    renderNotifications();
     saveDemoState();
   }
 }, 30000);
 
 // Multi-page receptionist workspace bootstrap. Session state survives page navigation.
+ensureWeeklyFollowupNotification();
+renderNotifications();
 configurePageView();
 window.addEventListener("hashchange", configurePageView);
+window.addEventListener("storage", event => {
+  if (event.key !== STORAGE_KEY || !event.newValue) return;
+  try {
+    const latest = JSON.parse(event.newValue);
+    if (Array.isArray(latest.notifications)) notifications = latest.notifications;
+    if (Array.isArray(latest.doctors)) doctors = latest.doctors;
+    renderNotifications();
+    if (currentPage() === "settings") renderAdminDoctorAvailability();
+    if (currentPage() === "overview") renderDoctorQueues();
+  } catch (error) { console.warn("ClinicDesk could not refresh shared browser updates.", error); }
+});
