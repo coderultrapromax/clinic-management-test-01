@@ -50,7 +50,16 @@
       <section class="main-area">
         <header class="topbar">
           <div><p class="eyebrow" id="currentDateLabel">—</p><h1>Reception overview</h1></div>
-          <a class="primary-button nav-cta" id="topNewAppointment" href="#new-appointment">＋ New appointment</a>
+          <div class="topbar-actions">
+            <div class="notifications-wrap">
+              <button class="notification-bell" id="notificationBell" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><span aria-hidden="true">🔔</span><span class="notification-count" id="notificationCount" hidden>0</span></button>
+              <section class="notifications-panel" id="notificationsPanel" hidden aria-label="Notifications centre">
+                <div class="notifications-heading"><div><h2>Notifications</h2><p id="notificationSummary">You're all caught up.</p></div><button class="text-button" id="markAllNotificationsRead" type="button">Mark all read</button></div>
+                <div class="notification-list" id="notificationList"><p class="notification-empty">No notifications yet.</p></div>
+              </section>
+            </div>
+            <a class="primary-button nav-cta" id="topNewAppointment" href="#new-appointment">＋ New appointment</a>
+          </div>
         </header>
 
         <div class="content">
@@ -237,7 +246,7 @@
                 </table>
               </div>
               <p class="inline-note">Only active doctors appear in the New Appointment allocation list. Deactivated doctors remain visible in historical appointment records.</p>
-              <section class="admin-doctor-availability"><div class="subsection-heading"><div><h3>Doctor attendance & leave requests</h3><p>Live status, weekly hours and leave requests submitted from doctor portals.</p></div></div><div class="table-wrap"><table class="doctors-table"><thead><tr><th>Doctor</th><th>Duty status</th><th>Clocked in / out</th><th>Weekly schedule</th><th>Pending leave requests</th></tr></thead><tbody id="adminDoctorAvailabilityTable"><tr class="empty-row"><td colspan="5">No doctor availability data yet.</td></tr></tbody></table></div><div class="table-wrap"><table class="doctors-table"><thead><tr><th>Doctor</th><th>Request</th><th>Dates</th><th>Reason</th><th>Decision</th></tr></thead><tbody id="adminLeaveRequestsTable"><tr class="empty-row"><td colspan="5">No leave requests submitted.</td></tr></tbody></table></div></section>
+              <section class="admin-doctor-availability"><div class="subsection-heading"><div><h3>Doctor attendance & leave requests</h3><p>Live status, weekly hours and leave requests submitted from doctor portals.</p></div></div><div class="table-wrap"><table class="doctors-table"><thead><tr><th>Doctor</th><th>Duty status</th><th>Clocked in / out</th><th>Worked today</th><th>Weekly schedule</th><th>Pending leave requests</th><th>Attendance</th></tr></thead><tbody id="adminDoctorAvailabilityTable"><tr class="empty-row"><td colspan="7">No doctor availability data yet.</td></tr></tbody></table></div><div class="table-wrap"><table class="doctors-table"><thead><tr><th>Doctor</th><th>Request</th><th>Dates</th><th>Reason</th><th>Decision</th></tr></thead><tbody id="adminLeaveRequestsTable"><tr class="empty-row"><td colspan="5">No leave requests submitted.</td></tr></tbody></table></div></section>
             </div>
           </section>
 
